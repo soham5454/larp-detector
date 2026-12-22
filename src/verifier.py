@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import ast
 import io
+import re
 import tokenize
 
 from src.models import (
@@ -14,6 +15,22 @@ from src.models import (
     RepoSnapshot,
     VerifiedClaim,
 )
+
+EXACT_RUNTIME_OUTPUT_RE = re.compile(
+    r"(?:"
+    r"\b(?:returns?|outputs?|prints?|produces?|yields?|emits?|evaluates?\s+to)\b"
+    r"\s+(?:the\s+(?:exact\s+)?(?:string|output|value|result|dict|list|json|text|number)\s+)?"
+    r"(?:['\"`\[{]|-?\d+\b)"
+    r"|(?:==|->|=>)\s*(?:['\"`\[{]|-?\d+\b|(?:True|False|None)\b)"
+    r"|\bexact\s+(?:runtime\s+)?(?:output|stdout|return\s+value|result)\b"
+    r")",
+    re.IGNORECASE,
+)
+
+
+def is_exact_runtime_output_claim(claim: str) -> bool:
+    """Return True if a README claim asserts an exact runtime output or return literal."""
+    return bool(EXACT_RUNTIME_OUTPUT_RE.search(claim))
 
 
 def _normalize_ws(line: str) -> str:
@@ -87,7 +104,7 @@ def _find_matching_span(
 
 
 def _non_substantive_lines_from_ast(content: str) -> set[int] | None:
-    """Return 1-based line numbers belonging strictly to imports or standalone docstrings."""
+    """Return 1-based line numbers belonging strictly to imports, standalone docstrings, or bare class/def headers."""
     try:
         tree = ast.parse(content)
     except SyntaxError:
@@ -104,11 +121,53 @@ def _non_substantive_lines_from_ast(content: str) -> set[int] | None:
         if (is_import or is_standalone_str) and hasattr(node, "lineno"):
             end_lineno = getattr(node, "end_lineno", node.lineno) or node.lineno
             lines.update(range(node.lineno, end_lineno + 1))
+            continue
+
+        if isinstance(node, (ast.FunctionDef, ast.AsyncFunctionDef, ast.ClassDef)):
+            for dec in node.decorator_list:
+                dec_end = getattr(dec, "end_lineno", dec.lineno) or dec.lineno
+                lines.update(range(dec.lineno, dec_end + 1))
+            if node.body:
+                first_body_line = node.body[0].lineno
+                if first_body_line > node.lineno:
+                    lines.update(range(node.lineno, first_body_line))
     return lines
 
 
+def _is_header_only_statement(stmt_tokens: list[tuple[int, str, int, int]]) -> bool:
+    """Return True if tokenized statement is only a decorator or class/def signature with no inline body."""
+    if not stmt_tokens:
+        return False
+    first_type, first_str, _, _ = stmt_tokens[0]
+    if first_type == tokenize.OP and first_str == "@":
+        return True
+
+    is_def_or_class = (
+        first_type == tokenize.NAME and first_str in {"def", "class"}
+    ) or (
+        len(stmt_tokens) >= 2
+        and first_type == tokenize.NAME
+        and first_str == "async"
+        and stmt_tokens[1][0] == tokenize.NAME
+        and stmt_tokens[1][1] == "def"
+    )
+    if not is_def_or_class:
+        return False
+
+    depth = 0
+    for idx, (tok_type, tok_str, _, _) in enumerate(stmt_tokens):
+        if tok_type == tokenize.OP:
+            if tok_str in {"(", "[", "{"}:
+                depth += 1
+            elif tok_str in {")", "]", "}"}:
+                depth = max(0, depth - 1)
+            elif tok_str == ":" and depth == 0:
+                return idx == len(stmt_tokens) - 1
+    return True
+
+
 def _collect_substantive_code_lines(content: str) -> set[int]:
-    """Identify 1-based lines containing executable/declarative code beyond comments, docstrings, and imports."""
+    """Identify 1-based lines containing executable/declarative code beyond comments, docstrings, imports, and bare class/def headers."""
     ast_non_substantive = _non_substantive_lines_from_ast(content)
     substantive_lines: set[int] = set()
 
@@ -128,9 +187,9 @@ def _collect_substantive_code_lines(content: str) -> set[int]:
     stmt_tokens: list[tuple[int, str, int, int]] = []
 
     def flush_statement() -> None:
-        if not stmt_tokens:
+        if not stmt_tokens or in_import_stmt:
             return
-        if in_import_stmt:
+        if _is_header_only_statement(stmt_tokens):
             return
         # When AST parsing failed (e.g. truncated file), treat standalone string-literal statements as docstrings.
         if ast_non_substantive is None and all(
@@ -270,10 +329,30 @@ def verify_claim_against_files(
     if not any(line_no in substantive_lines for line_no in range(start_line, end_line + 1)):
         return downgrade(
             f"Downgraded from {judgment.status}: snippet at '{cited_path}:{start_line}' "
-            "contains only comments, docstrings, or import statements."
+            "contains only comments, docstrings, imports, or bare class/def headers."
         )
 
     exact_snippet = "\n".join(file_lines[start_line - 1 : end_line])
+
+    if is_exact_runtime_output_claim(judgment.claim):
+        capped_from_found = judgment.status == "Found"
+        return VerifiedClaim(
+            claim=judgment.claim,
+            status="Partial",
+            display_status="Partial",
+            original_status=judgment.status,
+            file=cited_path,
+            line_number=start_line,
+            snippet=exact_snippet,
+            reasoning=judgment.reasoning,
+            evidence_verified=True,
+            downgraded=capped_from_found,
+            verification_note=(
+                f"Not executed: exact runtime output cannot be verified statically; capped at Partial. "
+                f"Verified in {cited_path} at line {start_line}."
+            ),
+        )
+
     return VerifiedClaim(
         claim=judgment.claim,
         status=judgment.status,

@@ -111,7 +111,7 @@ class FetchCaps:
     max_files: int = 20
     max_total_chars: int = 100_000
     max_file_bytes: int = 100_000
-    max_file_chars: int = 15_000
+    max_file_chars: int = 50_000
     max_readme_chars: int = 20_000
     request_timeout_s: int = 15
 

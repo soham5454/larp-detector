@@ -229,3 +229,64 @@ def test_fetch_repository_reports_rate_limit() -> None:
     client = GitHubClient(session=session)  # type: ignore[arg-type]
     with pytest.raises(GitHubRateLimitError, match="GITHUB_TOKEN"):
         client.fetch_repository("https://github.com/acme/demo")
+
+
+def test_default_per_file_cap_avoids_normal_file_truncation_while_keeping_total_cap() -> None:
+    normal_file_code = "\n".join(f"val_{i} = {i}" for i in range(1800))  # ~21k chars
+    assert 15_000 < len(normal_file_code) < FetchCaps().max_file_chars
+
+    session = FakeSession(
+        {
+            "/repos/acme/normal": FakeResponse(
+                json_data={"private": False, "language": "Python", "default_branch": "main"}
+            ),
+            "/repos/acme/normal/readme": FakeResponse(
+                json_data={
+                    "path": "README.md",
+                    "encoding": "base64",
+                    "content": _b64("# Normal\n- Runs stuff.\n"),
+                    "size": 24,
+                }
+            ),
+            "/repos/acme/normal/git/trees/main?recursive=1": FakeResponse(
+                json_data={
+                    "truncated": False,
+                    "tree": [
+                        {"type": "blob", "path": "src/a.py", "sha": "a1", "size": len(normal_file_code)},
+                        {"type": "blob", "path": "src/b.py", "sha": "b1", "size": len(normal_file_code)},
+                        {"type": "blob", "path": "src/c.py", "sha": "c1", "size": len(normal_file_code)},
+                        {"type": "blob", "path": "src/d.py", "sha": "d1", "size": len(normal_file_code)},
+                        {"type": "blob", "path": "src/e.py", "sha": "e1", "size": len(normal_file_code)},
+                        {"type": "blob", "path": "src/f.py", "sha": "f1", "size": len(normal_file_code)},
+                    ],
+                }
+            ),
+            "/repos/acme/normal/git/blobs/a1": FakeResponse(
+                json_data={"encoding": "base64", "content": _b64(normal_file_code), "size": len(normal_file_code)}
+            ),
+            "/repos/acme/normal/git/blobs/b1": FakeResponse(
+                json_data={"encoding": "base64", "content": _b64(normal_file_code), "size": len(normal_file_code)}
+            ),
+            "/repos/acme/normal/git/blobs/c1": FakeResponse(
+                json_data={"encoding": "base64", "content": _b64(normal_file_code), "size": len(normal_file_code)}
+            ),
+            "/repos/acme/normal/git/blobs/d1": FakeResponse(
+                json_data={"encoding": "base64", "content": _b64(normal_file_code), "size": len(normal_file_code)}
+            ),
+            "/repos/acme/normal/git/blobs/e1": FakeResponse(
+                json_data={"encoding": "base64", "content": _b64(normal_file_code), "size": len(normal_file_code)}
+            ),
+            "/repos/acme/normal/git/blobs/f1": FakeResponse(
+                json_data={"encoding": "base64", "content": _b64(normal_file_code), "size": len(normal_file_code)}
+            ),
+        }
+    )
+
+    client = GitHubClient(session=session)  # type: ignore[arg-type]
+    snap = client.fetch_repository("https://github.com/acme/normal")
+
+    assert snap.files[0].truncated is False
+    assert len(snap.files[0].content) == len(normal_file_code)
+    assert snap.total_chars <= FetchCaps().max_total_chars
+    assert snap.capped_files_count >= 1
+

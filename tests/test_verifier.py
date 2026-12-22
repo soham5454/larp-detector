@@ -250,3 +250,90 @@ def test_zero_claims_and_partial_scoring() -> None:
     report = verify_and_score_claims(partial_snap, judgments, model_name="gemini-helium")
     # (0 + 0.5 + 1.0) / 3 = 0.5
     assert report.larp_score == 0.5
+
+
+def test_verifier_rejects_class_or_def_line_alone() -> None:
+    code = (
+        "class URLSafeSerializer(BaseSerializer):\n"
+        '    """Serializes URL-safe payloads."""\n'
+        "    default_sep = '.'\n"
+        "\n"
+        "@staticmethod\n"
+        "def sign_payload(\n"
+        "    key: bytes,\n"
+        "    data: bytes,\n"
+        ") -> bytes:\n"
+        "    return key + data\n"
+    )
+    snap = _make_snapshot(
+        [RepoFile(path="src/ser.py", content=code, size_bytes=len(code), line_count=10)]
+    )
+
+    judgments = [
+        ClaimJudgment(
+            claim="Provides URLSafeSerializer",
+            status="Found",
+            file="src/ser.py",
+            line_number=1,
+            snippet="class URLSafeSerializer(BaseSerializer):",
+        ),
+        ClaimJudgment(
+            claim="Signs payloads with sign_payload",
+            status="Found",
+            file="src/ser.py",
+            line_number=5,
+            snippet="@staticmethod\ndef sign_payload(\n    key: bytes,\n    data: bytes,\n) -> bytes:",
+        ),
+        ClaimJudgment(
+            claim="Signs payloads with body included",
+            status="Found",
+            file="src/ser.py",
+            line_number=6,
+            snippet="def sign_payload(\n    key: bytes,\n    data: bytes,\n) -> bytes:\n    return key + data",
+        ),
+    ]
+
+    report = verify_and_score_claims(snap, judgments, model_name="gemini-helium")
+    assert report.claims[0].status == "Missing"
+    assert report.claims[0].downgraded is True
+    assert report.claims[1].status == "Missing"
+    assert report.claims[1].downgraded is True
+    assert report.claims[2].status == "Found"
+    assert report.claims[2].downgraded is False
+
+
+def test_exact_runtime_output_claim_capped_at_partial_with_not_executed() -> None:
+    code = (
+        "def dumps(data: dict) -> str:\n"
+        "    return str(data)\n"
+    )
+    snap = _make_snapshot(
+        [RepoFile(path="src/ser.py", content=code, size_bytes=len(code), line_count=2)]
+    )
+
+    judgments = [
+        ClaimJudgment(
+            claim="Calling dumps({'id': 5}) returns 'eyJpZCI6NX0.sig'",
+            status="Found",
+            file="src/ser.py",
+            line_number=1,
+            snippet="def dumps(data: dict) -> str:\n    return str(data)",
+        ),
+        ClaimJudgment(
+            claim="Calling missing_fn() returns 'abc'",
+            status="Found",
+            file="src/ser.py",
+            line_number=1,
+            snippet="def missing_fn():\n    return 'abc'",
+        ),
+    ]
+
+    report = verify_and_score_claims(snap, judgments, model_name="gemini-helium")
+    assert report.claims[0].status == "Partial"
+    assert report.claims[0].display_status == "Partial"
+    assert report.claims[0].downgraded is True
+    assert "not executed" in report.claims[0].verification_note.lower()
+    # Unverified runtime-output claim still becomes Missing, never Partial
+    assert report.claims[1].status == "Missing"
+    assert report.larp_score == 0.75
+
