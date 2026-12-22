@@ -2,7 +2,7 @@
 
 Check whether a public **Python** GitHub repository's `README` claims are backed by real source code—or just LARP.
 
-- **Live App:** `[Add your deployed Streamlit Community Cloud URL here]`
+- **Live App:** [https://larp-detector-soham.streamlit.app](https://larp-detector-soham.streamlit.app)
 - **Demo Test Repo:** [`soham5454/larp-demo`](https://github.com/soham5454/larp-demo) (built-in **Load larp-demo URL** button in the UI)
 
 ## The Problem
