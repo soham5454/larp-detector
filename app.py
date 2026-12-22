@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import html
 import os
 from typing import Any
 
@@ -75,6 +76,146 @@ def cached_judge_claims(
     return _run_gemini(snapshot_json, gemini_model, _gemini_api_key)
 
 
+def _inject_theme_css() -> None:
+    """Apply high-tech dark navy and neon cyan styling while preserving readable contrast."""
+    st.markdown(
+        """
+        <style>
+        .stApp {
+            background:
+                radial-gradient(circle at 85% 8%, rgba(0, 245, 212, 0.09), transparent 36%),
+                radial-gradient(circle at 10% 15%, rgba(56, 189, 248, 0.06), transparent 32%),
+                #081020;
+            color: #E6F1FF;
+        }
+
+        h1, h2, h3, h4,
+        [data-testid="stHeading"] * {
+            font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono", "Courier New", monospace !important;
+            letter-spacing: 0.02em;
+            color: #F0F7FF;
+        }
+
+        h1 {
+            border-bottom: 1px solid rgba(0, 245, 212, 0.28);
+            padding-bottom: 0.4rem;
+        }
+
+        [data-testid="stSidebar"] {
+            background-color: #0B152A;
+            border-right: 1px solid #1B3258;
+        }
+
+        [data-testid="stCaptionContainer"], .stCaption {
+            color: #B8C9E5 !important;
+        }
+
+        button[kind="primary"],
+        button[kind="primaryFormSubmit"],
+        [data-testid="stBaseButton-primary"],
+        [data-testid="stBaseButton-primaryFormSubmit"] {
+            background-color: #00F5D4 !important;
+            color: #06101F !important;
+            border: 1px solid #00F5D4 !important;
+            font-weight: 700 !important;
+        }
+
+        button[kind="primary"]:hover,
+        button[kind="primaryFormSubmit"]:hover,
+        [data-testid="stBaseButton-primary"]:hover,
+        [data-testid="stBaseButton-primaryFormSubmit"]:hover {
+            background-color: #3BFBE1 !important;
+            border-color: #3BFBE1 !important;
+            color: #040B16 !important;
+        }
+
+        [data-testid="stVerticalBlockBorderWrapper"] {
+            background-color: rgba(15, 27, 51, 0.85);
+            border-color: #1F3B68 !important;
+            border-radius: 10px;
+        }
+
+        [data-testid="stMetric"] {
+            background-color: rgba(15, 27, 51, 0.85);
+            border: 1px solid #1F3B68;
+            border-radius: 10px;
+            padding: 0.75rem 0.9rem;
+        }
+
+        [data-testid="stMetricLabel"] {
+            color: #A9BEDD !important;
+        }
+
+        [data-testid="stMetricValue"] {
+            font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace !important;
+            color: #F0F7FF !important;
+        }
+
+        .larp-score-hero {
+            background: linear-gradient(135deg, rgba(15, 27, 51, 0.96), rgba(8, 16, 32, 0.98));
+            border: 1px solid rgba(0, 245, 212, 0.45);
+            box-shadow: 0 0 24px rgba(0, 245, 212, 0.08);
+            border-radius: 12px;
+            padding: 1.15rem 1.35rem;
+            margin-bottom: 0.75rem;
+        }
+
+        .larp-score-label {
+            font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+            font-size: 0.82rem;
+            text-transform: uppercase;
+            letter-spacing: 0.1em;
+            color: #00F5D4;
+            margin-bottom: 0.2rem;
+        }
+
+        .larp-score-value {
+            font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+            font-size: 3.1rem;
+            font-weight: 800;
+            line-height: 1.05;
+            margin: 0.1rem 0 0.35rem 0;
+        }
+
+        .larp-score-sub {
+            font-size: 0.92rem;
+            color: #C7D7EE;
+        }
+
+        .larp-badge {
+            display: inline-block;
+            padding: 0.25rem 0.7rem;
+            border-radius: 999px;
+            font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+            font-size: 0.8rem;
+            font-weight: 700;
+            letter-spacing: 0.03em;
+            white-space: nowrap;
+        }
+
+        .larp-badge-found {
+            background-color: rgba(16, 185, 129, 0.18);
+            border: 1px solid #10B981;
+            color: #6EE7B7;
+        }
+
+        .larp-badge-partial {
+            background-color: rgba(245, 158, 11, 0.18);
+            border: 1px solid #F59E0B;
+            color: #FCD34D;
+        }
+
+        .larp-badge-missing {
+            background-color: rgba(239, 68, 68, 0.2);
+            border: 1px solid #EF4444;
+            color: #FCA5A5;
+        }
+        </style>
+        """,
+        unsafe_allow_html=True,
+    )
+
+
 def _github_line_url(report: AnalysisReport, claim: VerifiedClaim) -> str | None:
     if not claim.file or not claim.line_number:
         return None
@@ -85,20 +226,33 @@ def _github_line_url(report: AnalysisReport, claim: VerifiedClaim) -> str | None
 
 
 def _render_status_badge(claim: VerifiedClaim) -> str:
+    label = html.escape(claim.display_status)
     if claim.status == "Found":
-        return ":green[**Found**]"
-    if claim.status == "Partial":
-        return ":orange[**Partial**]"
-    return f":red[**{claim.display_status}**]"
+        css_class = "larp-badge-found"
+    elif claim.status == "Partial":
+        css_class = "larp-badge-partial"
+    else:
+        css_class = "larp-badge-missing"
+    return f'<span class="larp-badge {css_class}">{label}</span>'
+
+
+def _score_accent_color(larp_score: float | None) -> str:
+    if larp_score is None:
+        return "#00F5D4"
+    if larp_score <= 0.0:
+        return "#6EE7B7"
+    if larp_score <= 0.5:
+        return "#FCD34D"
+    return "#FCA5A5"
 
 
 def _render_claim_card(idx: int, claim: VerifiedClaim, report: AnalysisReport) -> None:
     with st.container(border=True):
-        top_left, top_right = st.columns([5, 1])
+        top_left, top_right = st.columns([4.5, 1.5])
         with top_left:
             st.markdown(f"**Claim {idx}:** {claim.claim}")
         with top_right:
-            st.markdown(_render_status_badge(claim))
+            st.markdown(_render_status_badge(claim), unsafe_allow_html=True)
 
         if claim.reasoning:
             st.write(claim.reasoning)
@@ -130,38 +284,54 @@ def _render_report(report: AnalysisReport) -> None:
         else "Missing"
     )
 
-    col_score, col_total, col_found, col_partial, col_missing = st.columns(5)
-    with col_score:
-        score_text = (
-            f"{report.larp_score * 100:.0f}%"
-            if report.larp_score is not None
-            else "N/A"
-        )
-        st.metric(
-            "LARP Score",
-            score_text,
-            help="Higher means more unproven claims.",
-        )
-    with col_total:
-        st.metric("Total Claims", report.total_claims)
-    with col_found:
-        st.metric("Found", report.found_count)
-    with col_partial:
-        st.metric("Partial", report.partial_count)
-    with col_missing:
-        st.metric(missing_metric_label, report.missing_count)
+    score_text = (
+        f"{report.larp_score * 100:.0f}%"
+        if report.larp_score is not None
+        else "N/A"
+    )
+    score_color = _score_accent_color(report.larp_score)
+    score_subtitle = (
+        f"Higher means more unproven claims · (Missing × 1.0 + Partial × 0.5) / {report.total_claims} = {report.larp_score:.2f}"
+        if report.larp_score is not None
+        else "Higher means more unproven claims · No verifiable claims found in README"
+    )
 
-    if report.larp_score is not None:
-        st.progress(min(max(report.larp_score, 0.0), 1.0))
-        st.caption(
-            f"Higher means more unproven claims. LARP Score = (Missing × 1.0 + Partial × 0.5) / Total Claims = "
-            f"{report.larp_score * 100:.0f}% ({report.larp_score:.2f})"
+    hero_col, counts_col = st.columns([1.4, 2.6])
+    with hero_col:
+        st.markdown(
+            f"""
+            <div class="larp-score-hero">
+                <div class="larp-score-label">LARP Score</div>
+                <div class="larp-score-value" style="color: {score_color};">{html.escape(score_text)}</div>
+                <div class="larp-score-sub">{html.escape(score_subtitle)}</div>
+            </div>
+            """,
+            unsafe_allow_html=True,
         )
-    else:
-        st.info(
-            "No verifiable implementation claims were found in this repository's README. "
-            "LARP Score is N/A."
-        )
+        if report.larp_score is not None:
+            st.progress(min(max(report.larp_score, 0.0), 1.0))
+
+    with counts_col:
+        col_total, col_found, col_partial, col_missing = st.columns(4)
+        with col_total:
+            st.metric("Total Claims", report.total_claims)
+        with col_found:
+            st.metric("Found", report.found_count)
+        with col_partial:
+            st.metric("Partial", report.partial_count)
+        with col_missing:
+            st.metric(missing_metric_label, report.missing_count)
+
+        if report.larp_score is not None:
+            st.caption(
+                f"Higher means more unproven claims. LARP Score = (Missing × 1.0 + Partial × 0.5) / Total Claims = "
+                f"{report.larp_score * 100:.0f}% ({report.larp_score:.2f})"
+            )
+        else:
+            st.info(
+                "No verifiable implementation claims were found in this repository's README. "
+                "LARP Score is N/A."
+            )
 
     cov = report.coverage
     coverage_summary = (
@@ -196,6 +366,7 @@ def main() -> None:
         page_icon="🔍",
         layout="wide",
     )
+    _inject_theme_css()
 
     st.title("🔍 LARP Detector")
     st.caption(

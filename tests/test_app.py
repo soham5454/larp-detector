@@ -90,12 +90,15 @@ def test_app_renders_score_counts_coverage_links_and_caches_per_repo(monkeypatch
     assert gemini_calls == 1
 
     metric_values = {m.label: m.value for m in at.metric}
-    assert metric_values["LARP Score"] == "50%"
     assert metric_values["Total Claims"] == "2"
     assert metric_values["Found"] == "1"
     assert metric_values["Missing"] == "1"
 
     md_text = "\n".join(m.value for m in at.markdown)
+    assert '<div class="larp-score-hero">' in md_text
+    assert ">50%<" in md_text
+    assert "larp-badge-found" in md_text
+    assert "larp-badge-missing" in md_text
     assert "https://github.com/acme/demo/blob/main/src/auth.py#L1" in md_text
 
     caption_text = "\n".join(c.value for c in at.caption)
@@ -134,6 +137,7 @@ def test_app_shows_error_and_no_score_on_gemini_failure(monkeypatch) -> None:
     assert len(at.error) == 1
     assert "429" in at.error[0].value
     assert len(at.metric) == 0
+    assert not any('<div class="larp-score-hero">' in m.value for m in at.markdown)
 
 
 def test_app_shows_error_on_invalid_gemini_response_without_score(monkeypatch) -> None:
@@ -156,6 +160,7 @@ def test_app_shows_error_on_invalid_gemini_response_without_score(monkeypatch) -
     assert len(at.error) == 1
     assert "invalid JSON" in at.error[0].value
     assert len(at.metric) == 0
+    assert not any('<div class="larp-score-hero">' in m.value for m in at.markdown)
 
 
 def test_app_handles_zero_claims_and_invalid_url(monkeypatch) -> None:
@@ -176,8 +181,8 @@ def test_app_handles_zero_claims_and_invalid_url(monkeypatch) -> None:
     at.text_input[0].set_value("https://github.com/acme/demo")
     at.button[0].click().run()
     metric_values = {m.label: m.value for m in at.metric}
-    assert metric_values["LARP Score"] == "N/A"
     assert metric_values["Total Claims"] == "0"
+    assert any(">N/A<" in m.value for m in at.markdown)
 
 
 def test_demo_button_fills_larp_demo_url() -> None:
@@ -187,4 +192,32 @@ def test_demo_button_fills_larp_demo_url() -> None:
 
     assert not at.exception
     assert at.text_input[0].value == "https://github.com/soham5454/larp-demo"
+
+
+def test_app_renders_amber_badge_for_partial_claim(monkeypatch) -> None:
+    st.cache_data.clear()
+    _patch_backends(
+        monkeypatch,
+        lambda self, url: _fake_snapshot(),  # noqa: ARG005
+        lambda self, snap: [  # noqa: ARG005
+            ClaimJudgment(
+                claim="Partial helper check",
+                status="Partial",
+                file="src/auth.py",
+                line_number=1,
+                snippet="def verify_sig(token: str) -> bool:\n    return token.startswith('ok_')",
+                reasoning="Only basic prefix check implemented.",
+            )
+        ],
+    )
+
+    at = AppTest.from_file(APP_PATH).run()
+    at.text_input[0].set_value("https://github.com/acme/demo")
+    at.button[0].click().run()
+
+    assert not at.exception
+    md_text = "\n".join(m.value for m in at.markdown)
+    assert "larp-badge-partial" in md_text
+    assert ">50%<" in md_text
+
 
