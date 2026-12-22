@@ -1,0 +1,179 @@
+"""Streamlit AppTest suite for LARP Detector UI, caching, links, and error states."""
+
+from __future__ import annotations
+
+from pathlib import Path
+
+import streamlit as st
+from streamlit.testing.v1 import AppTest
+
+from src.github_client import GitHubClient
+from src.llm_analyzer import (
+    GeminiAnalyzer,
+    GeminiInvalidResponseError,
+    GeminiRateLimitError,
+)
+from src.models import ClaimJudgment, RepoFile, RepoSnapshot
+
+APP_PATH = str(Path(__file__).resolve().parent.parent / "app.py")
+
+
+def _fake_snapshot() -> RepoSnapshot:
+    code = (
+        "def verify_sig(token: str) -> bool:\n"
+        "    return token.startswith('ok_')\n"
+    )
+    return RepoSnapshot(
+        owner="acme",
+        repo="demo",
+        url="https://github.com/acme/demo",
+        default_branch="main",
+        primary_language="Python",
+        readme_path="README.md",
+        readme_content="# Demo\n- Verifies signatures.\n- Exports metrics.\n",
+        files=[RepoFile(path="src/auth.py", content=code, size_bytes=len(code), line_count=2)],
+        discovered_py_paths=["src/auth.py"],
+        skipped_ignored_count=2,
+        total_chars=len(code),
+    )
+
+
+def _patch_backends(monkeypatch, fetch_fn, analyze_fn) -> None:
+    monkeypatch.setenv("GEMINI_API_KEY", "test-key")
+    monkeypatch.setattr(GitHubClient, "fetch_repository", fetch_fn)
+
+    def fake_init(self, *, api_key="", model_name="gemini-helium", **kwargs):  # noqa: ARG001
+        self.model_name = model_name
+
+    monkeypatch.setattr(GeminiAnalyzer, "__init__", fake_init)
+    monkeypatch.setattr(GeminiAnalyzer, "analyze", analyze_fn)
+
+
+def test_app_renders_score_counts_coverage_links_and_caches_per_repo(monkeypatch) -> None:
+    st.cache_data.clear()
+    fetch_calls = 0
+    gemini_calls = 0
+
+    def fake_fetch(self, repo_url: str) -> RepoSnapshot:  # noqa: ARG001
+        nonlocal fetch_calls
+        fetch_calls += 1
+        return _fake_snapshot()
+
+    def fake_analyze(self, snapshot: RepoSnapshot) -> list[ClaimJudgment]:  # noqa: ARG001
+        nonlocal gemini_calls
+        gemini_calls += 1
+        return [
+            ClaimJudgment(
+                claim="Verifies signatures",
+                status="Found",
+                file="src/auth.py",
+                line_number=1,
+                snippet="def verify_sig(token: str) -> bool:\n    return token.startswith('ok_')",
+                reasoning="Implemented in verify_sig.",
+            ),
+            ClaimJudgment(
+                claim="Exports metrics",
+                status="Missing",
+                reasoning="No metrics exporter found.",
+            ),
+        ]
+
+    _patch_backends(monkeypatch, fake_fetch, fake_analyze)
+
+    at = AppTest.from_file(APP_PATH).run()
+    assert not at.exception
+
+    at.text_input[0].set_value("https://github.com/acme/demo")
+    at.button[0].click().run()
+    assert not at.exception
+    assert fetch_calls == 1
+    assert gemini_calls == 1
+
+    metric_values = {m.label: m.value for m in at.metric}
+    assert metric_values["LARP Score"] == "0.50"
+    assert metric_values["Total Claims"] == "2"
+    assert metric_values["Found"] == "1"
+    assert metric_values["Missing"] == "1"
+
+    md_text = "\n".join(m.value for m in at.markdown)
+    assert "https://github.com/acme/demo/blob/main/src/auth.py#L1" in md_text
+
+    caption_text = "\n".join(c.value for c in at.caption)
+    assert "line verified to exist; the verdict is the AI's judgment" in caption_text
+
+    info_text = "\n".join(i.value for i in at.info)
+    assert "Checked **1**" in info_text
+    assert "Skipped **2**" in info_text
+    assert "Truncated **0**" in info_text
+
+    # Re-submitting same repo URL (even with trailing slash) uses cache and saves API calls
+    at.text_input[0].set_value("https://github.com/acme/demo/")
+    at.button[0].click().run()
+    assert fetch_calls == 1
+    assert gemini_calls == 1
+
+
+def test_app_shows_error_and_no_score_on_gemini_failure(monkeypatch) -> None:
+    st.cache_data.clear()
+
+    def failing_analyze(self, snapshot: RepoSnapshot) -> list[ClaimJudgment]:  # noqa: ARG001
+        raise GeminiRateLimitError("Gemini API rate limit exceeded (429).")
+
+    _patch_backends(
+        monkeypatch,
+        lambda self, url: _fake_snapshot(),  # noqa: ARG005
+        failing_analyze,
+    )
+
+    at = AppTest.from_file(APP_PATH).run()
+    at.text_input[0].set_value("https://github.com/acme/demo")
+    at.button[0].click().run()
+
+    assert not at.exception
+    assert len(at.error) == 1
+    assert "429" in at.error[0].value
+    assert len(at.metric) == 0
+
+
+def test_app_shows_error_on_invalid_gemini_response_without_score(monkeypatch) -> None:
+    st.cache_data.clear()
+
+    def bad_json_analyze(self, snapshot: RepoSnapshot) -> list[ClaimJudgment]:  # noqa: ARG001
+        raise GeminiInvalidResponseError("Gemini returned invalid JSON.")
+
+    _patch_backends(
+        monkeypatch,
+        lambda self, url: _fake_snapshot(),  # noqa: ARG005
+        bad_json_analyze,
+    )
+
+    at = AppTest.from_file(APP_PATH).run()
+    at.text_input[0].set_value("https://github.com/acme/demo")
+    at.button[0].click().run()
+
+    assert not at.exception
+    assert len(at.error) == 1
+    assert "invalid JSON" in at.error[0].value
+    assert len(at.metric) == 0
+
+
+def test_app_handles_zero_claims_and_invalid_url(monkeypatch) -> None:
+    st.cache_data.clear()
+    _patch_backends(
+        monkeypatch,
+        lambda self, url: _fake_snapshot(),  # noqa: ARG005
+        lambda self, snap: [],  # noqa: ARG005
+    )
+
+    at = AppTest.from_file(APP_PATH).run()
+    at.text_input[0].set_value("https://gitlab.com/acme/demo")
+    at.button[0].click().run()
+    assert len(at.error) == 1
+    assert "github.com" in at.error[0].value
+    assert len(at.metric) == 0
+
+    at.text_input[0].set_value("https://github.com/acme/demo")
+    at.button[0].click().run()
+    metric_values = {m.label: m.value for m in at.metric}
+    assert metric_values["LARP Score"] == "N/A"
+    assert metric_values["Total Claims"] == "0"

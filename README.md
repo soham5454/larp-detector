@@ -72,7 +72,7 @@ Analyze any public **Python** GitHub repository's `README` claims against its ac
 
    Then open the local URL printed by Streamlit (typically `http://localhost:8501`).
 
-6. **Run tests** (once test modules are added)
+6. **Run tests**
 
    ```bash
    pytest
