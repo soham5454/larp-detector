@@ -13,7 +13,14 @@ from src.llm_analyzer import DEFAULT_GEMINI_MODEL, GeminiAnalysisError, GeminiAn
 from src.models import AnalysisReport, ClaimJudgment, RepoSnapshot, VerifiedClaim
 from src.verifier import verify_and_score_claims
 
+DEMO_REPO_URL = "https://github.com/soham5454/larp-demo"
+
 load_dotenv()
+
+
+def _fill_demo_repo() -> None:
+    """Populate the URL input with the public larp-demo repository URL."""
+    st.session_state["repo_url_input"] = DEMO_REPO_URL
 
 
 def get_config_value(name: str, default: str = "") -> str:
@@ -125,8 +132,16 @@ def _render_report(report: AnalysisReport) -> None:
 
     col_score, col_total, col_found, col_partial, col_missing = st.columns(5)
     with col_score:
-        score_text = f"{report.larp_score:.2f}" if report.larp_score is not None else "N/A"
-        st.metric("LARP Score", score_text)
+        score_text = (
+            f"{report.larp_score * 100:.0f}%"
+            if report.larp_score is not None
+            else "N/A"
+        )
+        st.metric(
+            "LARP Score",
+            score_text,
+            help="Higher means more unproven claims.",
+        )
     with col_total:
         st.metric("Total Claims", report.total_claims)
     with col_found:
@@ -139,8 +154,8 @@ def _render_report(report: AnalysisReport) -> None:
     if report.larp_score is not None:
         st.progress(min(max(report.larp_score, 0.0), 1.0))
         st.caption(
-            f"LARP Score = (Missing × 1.0 + Partial × 0.5) / Total Claims = "
-            f"{report.larp_score:.2f} ({report.larp_score * 100:.0f}%)"
+            f"Higher means more unproven claims. LARP Score = (Missing × 1.0 + Partial × 0.5) / Total Claims = "
+            f"{report.larp_score * 100:.0f}% ({report.larp_score:.2f})"
         )
     else:
         st.info(
@@ -212,6 +227,12 @@ def main() -> None:
             help="Analyzes public Python repositories read-only via GitHub API. Never runs repo code.",
         )
         submitted = st.form_submit_button("Analyze", type="primary")
+
+    st.button(
+        "Load larp-demo URL",
+        on_click=_fill_demo_repo,
+        help=f"Fill in {DEMO_REPO_URL}",
+    )
 
     if submitted:
         st.session_state.pop("last_report", None)

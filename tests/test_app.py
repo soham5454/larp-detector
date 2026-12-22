@@ -90,7 +90,7 @@ def test_app_renders_score_counts_coverage_links_and_caches_per_repo(monkeypatch
     assert gemini_calls == 1
 
     metric_values = {m.label: m.value for m in at.metric}
-    assert metric_values["LARP Score"] == "0.50"
+    assert metric_values["LARP Score"] == "50%"
     assert metric_values["Total Claims"] == "2"
     assert metric_values["Found"] == "1"
     assert metric_values["Missing"] == "1"
@@ -99,6 +99,7 @@ def test_app_renders_score_counts_coverage_links_and_caches_per_repo(monkeypatch
     assert "https://github.com/acme/demo/blob/main/src/auth.py#L1" in md_text
 
     caption_text = "\n".join(c.value for c in at.caption)
+    assert "Higher means more unproven claims." in caption_text
     assert "line verified to exist; the verdict is the AI's judgment" in caption_text
 
     info_text = "\n".join(i.value for i in at.info)
@@ -177,3 +178,13 @@ def test_app_handles_zero_claims_and_invalid_url(monkeypatch) -> None:
     metric_values = {m.label: m.value for m in at.metric}
     assert metric_values["LARP Score"] == "N/A"
     assert metric_values["Total Claims"] == "0"
+
+
+def test_demo_button_fills_larp_demo_url() -> None:
+    at = AppTest.from_file(APP_PATH).run()
+    demo_btn = next(b for b in at.button if b.label == "Load larp-demo URL")
+    demo_btn.click().run()
+
+    assert not at.exception
+    assert at.text_input[0].value == "https://github.com/soham5454/larp-demo"
+
