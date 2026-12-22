@@ -16,6 +16,23 @@ from src.verifier import verify_and_score_claims
 
 DEMO_REPO_URL = "https://github.com/soham5454/larp-demo"
 
+_RADAR_SVG = (
+    '<svg class="larp-radar-svg" viewBox="0 0 64 64" width="48" height="48" aria-hidden="true">'
+    '<circle cx="32" cy="32" r="28" fill="rgba(0, 245, 212, 0.06)" stroke="rgba(0, 245, 212, 0.35)" stroke-width="1.5"/>'
+    '<circle cx="32" cy="32" r="19" fill="none" stroke="rgba(0, 245, 212, 0.22)" stroke-width="1" stroke-dasharray="3 3"/>'
+    '<circle cx="32" cy="32" r="10" fill="none" stroke="rgba(0, 245, 212, 0.28)" stroke-width="1"/>'
+    '<line x1="32" y1="4" x2="32" y2="60" stroke="rgba(0, 245, 212, 0.16)" stroke-width="1"/>'
+    '<line x1="4" y1="32" x2="60" y2="32" stroke="rgba(0, 245, 212, 0.16)" stroke-width="1"/>'
+    '<g class="larp-radar-sweep">'
+    '<path d="M32,32 L32,4 A28,28 0 0,1 56,18 Z" fill="rgba(0, 245, 212, 0.22)"/>'
+    '<line x1="32" y1="32" x2="32" y2="4" stroke="#00F5D4" stroke-width="2" stroke-linecap="round"/>'
+    '</g>'
+    '<circle class="larp-radar-blip" cx="44" cy="20" r="2.6" fill="#00F5D4"/>'
+    '<circle class="larp-radar-blip larp-radar-blip-2" cx="21" cy="43" r="2.2" fill="#FCD34D"/>'
+    '<circle cx="32" cy="32" r="2.6" fill="#F0F7FF"/>'
+    "</svg>"
+)
+
 load_dotenv()
 
 
@@ -77,10 +94,45 @@ def cached_judge_claims(
 
 
 def _inject_theme_css() -> None:
-    """Apply high-tech dark navy and neon cyan styling while preserving readable contrast."""
+    """Apply high-tech dark navy and neon cyan styling with pure-CSS motion and accessibility rules."""
     st.markdown(
         """
         <style>
+        @keyframes larpGridDrift {
+            0% { background-position: 0 0, 0 0; }
+            100% { background-position: 0 36px, 0 36px; }
+        }
+
+        @keyframes larpGlowPulse {
+            0%, 100% { opacity: 0.55; transform: scale(1); }
+            50% { opacity: 0.9; transform: scale(1.06); }
+        }
+
+        @keyframes larpRadarSpin {
+            from { transform: rotate(0deg); }
+            to { transform: rotate(360deg); }
+        }
+
+        @keyframes larpBlipPulse {
+            0%, 100% { opacity: 0.35; }
+            50% { opacity: 1; }
+        }
+
+        @keyframes larpFadeSlideUp {
+            from { opacity: 0; transform: translateY(14px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+
+        @keyframes larpFlowMove {
+            0% { background-position: 0% 50%; }
+            100% { background-position: 200% 50%; }
+        }
+
+        @keyframes larpRingFill {
+            from { stroke-dashoffset: 301.6; }
+            to { stroke-dashoffset: var(--target-offset, 301.6); }
+        }
+
         .stApp {
             background:
                 radial-gradient(circle at 85% 8%, rgba(0, 245, 212, 0.09), transparent 36%),
@@ -133,6 +185,7 @@ def _inject_theme_css() -> None:
             background-color: rgba(15, 27, 51, 0.85);
             border-color: #1F3B68 !important;
             border-radius: 10px;
+            animation: larpFadeSlideUp 0.48s cubic-bezier(0.22, 1, 0.36, 1) both;
         }
 
         [data-testid="stMetric"] {
@@ -151,18 +204,87 @@ def _inject_theme_css() -> None:
             color: #F0F7FF !important;
         }
 
+        .larp-title-row {
+            display: flex;
+            align-items: center;
+            gap: 0.9rem;
+            margin-bottom: 0.45rem;
+        }
+
+        .larp-radar-svg {
+            flex-shrink: 0;
+            filter: drop-shadow(0 0 8px rgba(0, 245, 212, 0.35));
+        }
+
+        .larp-radar-sweep {
+            transform-origin: 32px 32px;
+            animation: larpRadarSpin 4.5s linear infinite;
+        }
+
+        .larp-radar-blip {
+            animation: larpBlipPulse 2.4s ease-in-out infinite;
+        }
+
+        .larp-radar-blip-2 {
+            animation-delay: 1.1s;
+        }
+
         .larp-score-hero {
             background: linear-gradient(135deg, rgba(15, 27, 51, 0.96), rgba(8, 16, 32, 0.98));
             border: 1px solid rgba(0, 245, 212, 0.45);
             box-shadow: 0 0 24px rgba(0, 245, 212, 0.08);
             border-radius: 12px;
-            padding: 1.15rem 1.35rem;
+            padding: 1.1rem 1.25rem;
             margin-bottom: 0.75rem;
+        }
+
+        .larp-score-hero-inner {
+            display: flex;
+            align-items: center;
+            gap: 1.1rem;
+        }
+
+        .larp-ring-wrap {
+            position: relative;
+            width: 118px;
+            height: 118px;
+            flex-shrink: 0;
+        }
+
+        .larp-ring-svg {
+            width: 118px;
+            height: 118px;
+            display: block;
+        }
+
+        .larp-ring-track {
+            fill: none;
+            stroke-width: 9;
+        }
+
+        .larp-ring-progress {
+            fill: none;
+            stroke-width: 9;
+            stroke-linecap: round;
+            stroke-dasharray: 301.6;
+            stroke-dashoffset: var(--target-offset, 301.6);
+            transform: rotate(-90deg);
+            transform-origin: 60px 60px;
+            animation: larpRingFill 1s cubic-bezier(0.22, 1, 0.36, 1) both;
+        }
+
+        .larp-score-center {
+            position: absolute;
+            inset: 0;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            text-align: center;
         }
 
         .larp-score-label {
             font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
-            font-size: 0.82rem;
+            font-size: 0.8rem;
             text-transform: uppercase;
             letter-spacing: 0.1em;
             color: #00F5D4;
@@ -171,15 +293,15 @@ def _inject_theme_css() -> None:
 
         .larp-score-value {
             font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
-            font-size: 3.1rem;
+            font-size: 1.85rem;
             font-weight: 800;
-            line-height: 1.05;
-            margin: 0.1rem 0 0.35rem 0;
+            line-height: 1;
         }
 
         .larp-score-sub {
-            font-size: 0.92rem;
+            font-size: 0.9rem;
             color: #C7D7EE;
+            line-height: 1.4;
         }
 
         .larp-badge {
@@ -212,12 +334,48 @@ def _inject_theme_css() -> None:
         }
 
         .larp-hero {
-            background: linear-gradient(135deg, rgba(15, 27, 51, 0.94), rgba(8, 16, 32, 0.98));
+            position: relative;
+            overflow: hidden;
+            background: linear-gradient(135deg, rgba(15, 27, 51, 0.96), rgba(8, 16, 32, 0.99));
             border: 1px solid rgba(0, 245, 212, 0.35);
-            box-shadow: 0 0 28px rgba(0, 245, 212, 0.07);
+            box-shadow: 0 0 28px rgba(0, 245, 212, 0.08);
             border-radius: 14px;
-            padding: 1.4rem 1.5rem;
+            padding: 1.45rem 1.55rem;
             margin-bottom: 1.1rem;
+        }
+
+        .larp-hero-grid {
+            position: absolute;
+            inset: -25% -15% -40% -15%;
+            background-image:
+                linear-gradient(to right, rgba(0, 245, 212, 0.14) 1px, transparent 1px),
+                linear-gradient(to bottom, rgba(0, 245, 212, 0.14) 1px, transparent 1px);
+            background-size: 36px 36px;
+            transform: perspective(360px) rotateX(58deg);
+            transform-origin: center top;
+            mask-image: linear-gradient(to bottom, transparent 5%, rgba(0, 0, 0, 0.85) 38%, rgba(0, 0, 0, 0.18) 88%, transparent 100%);
+            -webkit-mask-image: linear-gradient(to bottom, transparent 5%, rgba(0, 0, 0, 0.85) 38%, rgba(0, 0, 0, 0.18) 88%, transparent 100%);
+            animation: larpGridDrift 12s linear infinite;
+            pointer-events: none;
+            z-index: 0;
+        }
+
+        .larp-hero-glow {
+            position: absolute;
+            width: 340px;
+            height: 220px;
+            top: -70px;
+            right: -50px;
+            background: radial-gradient(circle, rgba(0, 245, 212, 0.2), rgba(56, 189, 248, 0.08) 45%, transparent 72%);
+            filter: blur(18px);
+            animation: larpGlowPulse 7s ease-in-out infinite;
+            pointer-events: none;
+            z-index: 0;
+        }
+
+        .larp-hero-content {
+            position: relative;
+            z-index: 1;
         }
 
         .larp-hero-eyebrow {
@@ -226,30 +384,57 @@ def _inject_theme_css() -> None:
             letter-spacing: 0.12em;
             text-transform: uppercase;
             color: #00F5D4;
-            margin-bottom: 0.35rem;
+            margin-bottom: 0.2rem;
         }
 
         .larp-hero-tagline {
             font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
-            font-size: clamp(1.35rem, 3vw, 2rem);
+            font-size: clamp(1.3rem, 3vw, 1.95rem);
             font-weight: 700;
             color: #F0F7FF;
             line-height: 1.25;
-            margin: 0 0 0.5rem 0;
+            margin: 0;
         }
 
         .larp-hero-desc {
             font-size: 0.98rem;
-            color: #C7D7EE;
-            margin: 0;
+            color: #D2E0F3;
+            margin: 0.35rem 0 0 0;
             line-height: 1.5;
         }
 
+        .larp-steps-wrap {
+            position: relative;
+            margin: 0.5rem 0 1.2rem 0;
+        }
+
+        .larp-flow-line {
+            position: absolute;
+            top: 50%;
+            left: 5%;
+            right: 5%;
+            height: 3px;
+            transform: translateY(-50%);
+            background: repeating-linear-gradient(
+                90deg,
+                rgba(0, 245, 212, 0.75) 0 14px,
+                rgba(56, 189, 248, 0.2) 14px 26px
+            );
+            background-size: 200% 100%;
+            box-shadow: 0 0 12px rgba(0, 245, 212, 0.32);
+            border-radius: 999px;
+            animation: larpFlowMove 4s linear infinite;
+            pointer-events: none;
+            z-index: 0;
+        }
+
         .larp-grid-4 {
+            position: relative;
+            z-index: 1;
             display: grid;
             grid-template-columns: repeat(auto-fit, minmax(175px, 1fr));
-            gap: 0.75rem;
-            margin: 0.5rem 0 1.2rem 0;
+            gap: 0.85rem;
+            perspective: 950px;
         }
 
         .larp-grid-3 {
@@ -257,13 +442,43 @@ def _inject_theme_css() -> None:
             grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
             gap: 0.85rem;
             margin: 0.5rem 0 1.2rem 0;
+            perspective: 950px;
         }
 
         .larp-card {
-            background-color: rgba(15, 27, 51, 0.88);
+            background-color: #0D1930;
             border: 1px solid #1F3B68;
             border-radius: 10px;
             padding: 0.95rem 1.05rem;
+            transform-style: preserve-3d;
+            transition: transform 0.28s cubic-bezier(0.22, 1, 0.36, 1), border-color 0.28s ease, box-shadow 0.28s ease;
+        }
+
+        .larp-reveal {
+            animation: larpFadeSlideUp 0.52s cubic-bezier(0.22, 1, 0.36, 1) both;
+        }
+
+        .larp-delay-1 { animation-delay: 0.06s; }
+        .larp-delay-2 { animation-delay: 0.14s; }
+        .larp-delay-3 { animation-delay: 0.22s; }
+        .larp-delay-4 { animation-delay: 0.30s; }
+        .larp-delay-5 { animation-delay: 0.38s; }
+
+        .larp-grid-4 > .larp-card:nth-child(1),
+        .larp-grid-3 > .larp-card:nth-child(1) { animation: larpFadeSlideUp 0.5s cubic-bezier(0.22, 1, 0.36, 1) 0.06s both; }
+        .larp-grid-4 > .larp-card:nth-child(2),
+        .larp-grid-3 > .larp-card:nth-child(2) { animation: larpFadeSlideUp 0.5s cubic-bezier(0.22, 1, 0.36, 1) 0.14s both; }
+        .larp-grid-4 > .larp-card:nth-child(3),
+        .larp-grid-3 > .larp-card:nth-child(3) { animation: larpFadeSlideUp 0.5s cubic-bezier(0.22, 1, 0.36, 1) 0.22s both; }
+        .larp-grid-4 > .larp-card:nth-child(4) { animation: larpFadeSlideUp 0.5s cubic-bezier(0.22, 1, 0.36, 1) 0.30s both; }
+
+        @media (hover: hover) and (pointer: fine) and (min-width: 769px) {
+            .larp-grid-4 .larp-card:hover,
+            .larp-grid-3 .larp-card:hover {
+                transform: translateY(-6px) rotateX(5deg) rotateY(-4deg);
+                border-color: rgba(0, 245, 212, 0.6);
+                box-shadow: 0 14px 28px rgba(0, 0, 0, 0.42), 0 0 18px rgba(0, 245, 212, 0.14);
+            }
         }
 
         .larp-step-num {
@@ -337,6 +552,58 @@ def _inject_theme_css() -> None:
         .larp-footer a:hover {
             text-decoration: underline;
         }
+
+        @media (max-width: 820px) {
+            .larp-flow-line {
+                display: none;
+            }
+        }
+
+        @media (max-width: 768px), (hover: none) {
+            .larp-grid-4 .larp-card,
+            .larp-grid-3 .larp-card {
+                transition: none;
+                transform: none !important;
+            }
+            .larp-grid-4 .larp-card:hover,
+            .larp-grid-3 .larp-card:hover {
+                transform: none !important;
+                box-shadow: none !important;
+            }
+            .larp-score-hero-inner {
+                flex-wrap: wrap;
+                justify-content: center;
+                text-align: center;
+            }
+            .larp-hero {
+                padding: 1.15rem 1.05rem;
+            }
+            .larp-radar-svg {
+                width: 40px;
+                height: 40px;
+            }
+        }
+
+        @media (prefers-reduced-motion: reduce) {
+            .larp-hero-grid,
+            .larp-hero-glow,
+            .larp-radar-sweep,
+            .larp-radar-blip,
+            .larp-flow-line,
+            .larp-reveal,
+            .larp-grid-4 > .larp-card,
+            .larp-grid-3 > .larp-card,
+            [data-testid="stVerticalBlockBorderWrapper"] {
+                animation: none !important;
+                opacity: 1 !important;
+                transform: none !important;
+                transition: none !important;
+            }
+            .larp-ring-progress {
+                animation: none !important;
+                stroke-dashoffset: var(--target-offset, 301.6) !important;
+            }
+        }
         </style>
         """,
         unsafe_allow_html=True,
@@ -374,12 +641,21 @@ def _score_accent_color(larp_score: float | None) -> str:
 
 
 def _render_claim_card(idx: int, claim: VerifiedClaim, report: AnalysisReport) -> None:
+    delay_ms = min(max(idx - 1, 0), 5) * 90
     with st.container(border=True):
         top_left, top_right = st.columns([4.5, 1.5])
         with top_left:
-            st.markdown(f"**Claim {idx}:** {claim.claim}")
+            st.markdown(
+                f'<div class="larp-reveal" style="animation-delay: {delay_ms}ms;">'
+                f"<strong>Claim {idx}:</strong> {html.escape(claim.claim)}</div>",
+                unsafe_allow_html=True,
+            )
         with top_right:
-            st.markdown(_render_status_badge(claim), unsafe_allow_html=True)
+            st.markdown(
+                f'<div class="larp-reveal" style="animation-delay: {delay_ms}ms;">'
+                f"{_render_status_badge(claim)}</div>",
+                unsafe_allow_html=True,
+            )
 
         if claim.reasoning:
             st.write(claim.reasoning)
@@ -423,20 +699,37 @@ def _render_report(report: AnalysisReport) -> None:
         else "Higher means more unproven claims · No verifiable claims found in README"
     )
 
-    hero_col, counts_col = st.columns([1.4, 2.6])
+    ring_circumference = 301.6
+    fill_ratio = (
+        min(max(report.larp_score, 0.0), 1.0)
+        if report.larp_score is not None
+        else 0.0
+    )
+    target_offset = ring_circumference * (1.0 - fill_ratio)
+
+    hero_col, counts_col = st.columns([1.5, 2.5])
     with hero_col:
-        st.markdown(
-            f"""
-            <div class="larp-score-hero">
-                <div class="larp-score-label">LARP Score</div>
-                <div class="larp-score-value" style="color: {score_color};">{html.escape(score_text)}</div>
-                <div class="larp-score-sub">{html.escape(score_subtitle)}</div>
-            </div>
-            """,
-            unsafe_allow_html=True,
+        ring_html = (
+            '<div class="larp-score-hero larp-reveal">'
+            '<div class="larp-score-hero-inner">'
+            '<div class="larp-ring-wrap">'
+            '<svg class="larp-ring-svg" viewBox="0 0 120 120" aria-hidden="true">'
+            '<circle class="larp-ring-track" cx="60" cy="60" r="48" stroke="rgba(255, 255, 255, 0.12)" />'
+            f'<circle class="larp-ring-progress" cx="60" cy="60" r="48" stroke="{score_color}" '
+            f'style="--target-offset: {target_offset:.1f};" />'
+            "</svg>"
+            '<div class="larp-score-center">'
+            f'<div class="larp-score-value" style="color: {score_color};">{html.escape(score_text)}</div>'
+            "</div>"
+            "</div>"
+            "<div>"
+            '<div class="larp-score-label">LARP Score</div>'
+            f'<div class="larp-score-sub">{html.escape(score_subtitle)}</div>'
+            "</div>"
+            "</div>"
+            "</div>"
         )
-        if report.larp_score is not None:
-            st.progress(min(max(report.larp_score, 0.0), 1.0))
+        st.markdown(ring_html, unsafe_allow_html=True)
 
     with counts_col:
         col_total, col_found, col_partial, col_missing = st.columns(4)
@@ -489,82 +782,79 @@ def _render_report(report: AnalysisReport) -> None:
 def _render_home_sections() -> None:
     """Render landing-page explainer sections when no live analysis results are displayed."""
     st.markdown("### How it works")
-    st.markdown(
-        """
-        <div class="larp-grid-4">
-            <div class="larp-card">
-                <div class="larp-step-num">Step 1 · →</div>
-                <div class="larp-card-title">Fetch</div>
-                <p class="larp-card-body">Reads the public Python repo's README and capped <code>.py</code> files via GitHub API, skipping <code>.venv</code>, tests, and vendored folders.</p>
-            </div>
-            <div class="larp-card">
-                <div class="larp-step-num">Step 2 · →</div>
-                <div class="larp-card-title">Extract claims</div>
-                <p class="larp-card-body">Gemini extracts up to 5 concrete implementation claims from the README (stopping early if none exist).</p>
-            </div>
-            <div class="larp-card">
-                <div class="larp-step-num">Step 3 · →</div>
-                <div class="larp-card-title">Judge</div>
-                <p class="larp-card-body">Gemini inspects line-numbered Python code and proposes <code>Found</code>, <code>Partial</code>, or <code>Missing</code> with file, line, and snippet.</p>
-            </div>
-            <div class="larp-card">
-                <div class="larp-step-num">Step 4</div>
-                <div class="larp-card-title">Verify lines</div>
-                <p class="larp-card-body">Plain Python verifies each snippet exists at that exact line and rejects comments, docstrings, imports, or bare <code>def</code>/<code>class</code> lines.</p>
-            </div>
-        </div>
-        """,
-        unsafe_allow_html=True,
+    steps_html = (
+        '<div class="larp-steps-wrap larp-reveal larp-delay-1">'
+        '<div class="larp-flow-line" aria-hidden="true"></div>'
+        '<div class="larp-grid-4">'
+        '<div class="larp-card">'
+        '<div class="larp-step-num">Step 1 · →</div>'
+        '<div class="larp-card-title">Fetch</div>'
+        '<p class="larp-card-body">Reads the public Python repo\'s README and capped <code>.py</code> files via GitHub API, skipping <code>.venv</code>, tests, and vendored folders.</p>'
+        "</div>"
+        '<div class="larp-card">'
+        '<div class="larp-step-num">Step 2 · →</div>'
+        '<div class="larp-card-title">Extract claims</div>'
+        '<p class="larp-card-body">Gemini extracts up to 5 concrete implementation claims from the README (stopping early if none exist).</p>'
+        "</div>"
+        '<div class="larp-card">'
+        '<div class="larp-step-num">Step 3 · →</div>'
+        '<div class="larp-card-title">Judge</div>'
+        '<p class="larp-card-body">Gemini inspects line-numbered Python code and proposes <code>Found</code>, <code>Partial</code>, or <code>Missing</code> with file, line, and snippet.</p>'
+        "</div>"
+        '<div class="larp-card">'
+        '<div class="larp-step-num">Step 4</div>'
+        '<div class="larp-card-title">Verify lines</div>'
+        '<p class="larp-card-body">Plain Python verifies each snippet exists at that exact line and rejects comments, docstrings, imports, or bare <code>def</code>/<code>class</code> lines.</p>'
+        "</div>"
+        "</div>"
+        "</div>"
     )
+    st.markdown(steps_html, unsafe_allow_html=True)
 
     st.markdown("### Verdict badges")
-    st.markdown(
-        """
-        <div class="larp-grid-3">
-            <div class="larp-card">
-                <div style="margin-bottom: 0.45rem;"><span class="larp-badge larp-badge-found">Found</span></div>
-                <p class="larp-card-body">Substantive Python code matching the claim is verified at the cited file and line number (weight <code>0</code> in LARP score).</p>
-            </div>
-            <div class="larp-card">
-                <div style="margin-bottom: 0.45rem;"><span class="larp-badge larp-badge-partial">Partial</span></div>
-                <p class="larp-card-body">Code implements only part of the feature, an unwired helper, or an unexecuted runtime-output claim (weight <code>0.5</code>).</p>
-            </div>
-            <div class="larp-card">
-                <div style="margin-bottom: 0.45rem;"><span class="larp-badge larp-badge-missing">Missing</span></div>
-                <p class="larp-card-body">No verified implementation exists in checked files, or cited evidence failed plain-code verification (weight <code>1.0</code>).</p>
-            </div>
-        </div>
-        """,
-        unsafe_allow_html=True,
+    verdicts_html = (
+        '<div class="larp-grid-3 larp-reveal larp-delay-2">'
+        '<div class="larp-card">'
+        '<div style="margin-bottom: 0.45rem;"><span class="larp-badge larp-badge-found">Found</span></div>'
+        '<p class="larp-card-body">Substantive Python code matching the claim is verified at the cited file and line number (weight <code>0</code> in LARP score).</p>'
+        "</div>"
+        '<div class="larp-card">'
+        '<div style="margin-bottom: 0.45rem;"><span class="larp-badge larp-badge-partial">Partial</span></div>'
+        '<p class="larp-card-body">Code implements only part of the feature, an unwired helper, or an unexecuted runtime-output claim (weight <code>0.5</code>).</p>'
+        "</div>"
+        '<div class="larp-card">'
+        '<div style="margin-bottom: 0.45rem;"><span class="larp-badge larp-badge-missing">Missing</span></div>'
+        '<p class="larp-card-body">No verified implementation exists in checked files, or cited evidence failed plain-code verification (weight <code>1.0</code>).</p>'
+        "</div>"
+        "</div>"
     )
+    st.markdown(verdicts_html, unsafe_allow_html=True)
 
     st.markdown("### Example: larp-demo")
-    st.markdown(
-        """
-        <div class="larp-example-card">
-            <div class="larp-example-top">
-                <div>
-                    <div class="larp-step-num">Illustrative example · Test repository</div>
-                    <div class="larp-card-title" style="margin-bottom: 0;">Example: larp-demo</div>
-                </div>
-                <div class="larp-example-score">50% LARP Score</div>
-            </div>
-            <div class="larp-pill-row">
-                <span class="larp-badge larp-badge-found">2 Found</span>
-                <span class="larp-badge larp-badge-partial">1 Partial</span>
-                <span class="larp-badge larp-badge-missing">2 Missing</span>
-            </div>
-            <p class="larp-card-body">
-                <code>soham5454/larp-demo</code> is a test repo with deliberately false claims:
-                adding tasks and saving JSON are implemented (<strong>2 Found</strong>),
-                <code>delete_task</code> exists as an uncalled function (<strong>1 Partial</strong>),
-                and email reminders plus Google login are absent (<strong>2 Missing</strong>).
-                Use <strong>Load larp-demo URL</strong> above to run it live.
-            </p>
-        </div>
-        """,
-        unsafe_allow_html=True,
+    example_html = (
+        '<div class="larp-example-card larp-reveal larp-delay-3">'
+        '<div class="larp-example-top">'
+        "<div>"
+        '<div class="larp-step-num">Illustrative example · Test repository</div>'
+        '<div class="larp-card-title" style="margin-bottom: 0;">Example: larp-demo</div>'
+        "</div>"
+        '<div class="larp-example-score">50% LARP Score</div>'
+        "</div>"
+        '<div class="larp-pill-row">'
+        '<span class="larp-badge larp-badge-found">2 Found</span>'
+        '<span class="larp-badge larp-badge-partial">1 Partial</span>'
+        '<span class="larp-badge larp-badge-missing">2 Missing</span>'
+        "</div>"
+        '<p class="larp-card-body">'
+        "<code>soham5454/larp-demo</code> is a test repo with deliberately false claims: "
+        "adding tasks and saving JSON are implemented (<strong>2 Found</strong>), "
+        "<code>delete_task</code> exists as an uncalled function (<strong>1 Partial</strong>), "
+        "and email reminders plus Google login are absent (<strong>2 Missing</strong>). "
+        "Use <strong>Load larp-demo URL</strong> above to run it live."
+        "</p>"
+        "</div>"
     )
+    st.markdown(example_html, unsafe_allow_html=True)
 
     st.markdown("### Limits")
     with st.container(border=True):
@@ -575,36 +865,49 @@ def _render_home_sections() -> None:
             "- **Errors never produce a score:** API or rate-limit failures show an error instead of a LARP score."
         )
 
-    st.markdown(
-        """
-        <div class="larp-footer">
-            Built during <strong>Larpathon</strong> with Antigravity and AI assistance ·
-            <a href="https://github.com/soham5454/larp-detector" target="_blank" rel="noopener noreferrer">larp-detector on GitHub</a> ·
-            <a href="https://github.com/soham5454/larp-demo" target="_blank" rel="noopener noreferrer">larp-demo test repo</a>
-        </div>
-        """,
-        unsafe_allow_html=True,
+    footer_html = (
+        '<div class="larp-footer larp-reveal larp-delay-4">'
+        "Built during <strong>Larpathon</strong> with Antigravity and AI assistance · "
+        '<a href="https://github.com/soham5454/larp-detector" target="_blank" rel="noopener noreferrer">larp-detector on GitHub</a> · '
+        '<a href="https://github.com/soham5454/larp-demo" target="_blank" rel="noopener noreferrer">larp-demo test repo</a>'
+        "</div>"
     )
+    st.markdown(footer_html, unsafe_allow_html=True)
 
 
 def _render_header(header_slot: Any, *, show_hero: bool) -> None:
     with header_slot.container():
         if show_hero:
-            st.markdown(
-                """
-                <div class="larp-hero">
-                    <div class="larp-hero-eyebrow">🔍 LARP Detector · Public Python Repo Auditor</div>
-                    <div class="larp-hero-tagline">Does the code back up the README?</div>
-                    <p class="larp-hero-desc">
-                        Paste a public Python GitHub repository URL to extract up to 5 README claims,
-                        verify cited code lines in plain Python, and calculate a LARP score.
-                    </p>
-                </div>
-                """,
-                unsafe_allow_html=True,
+            hero_html = (
+                '<div class="larp-hero larp-reveal">'
+                '<div class="larp-hero-grid" aria-hidden="true"></div>'
+                '<div class="larp-hero-glow" aria-hidden="true"></div>'
+                '<div class="larp-hero-content">'
+                '<div class="larp-title-row">'
+                f"{_RADAR_SVG}"
+                "<div>"
+                '<div class="larp-hero-eyebrow">LARP Detector · Public Python Repo Auditor</div>'
+                '<div class="larp-hero-tagline">Does the code back up the README?</div>'
+                "</div>"
+                "</div>"
+                '<p class="larp-hero-desc">'
+                "Paste a public Python GitHub repository URL to extract up to 5 README claims, "
+                "verify cited code lines in plain Python, and calculate a LARP score."
+                "</p>"
+                "</div>"
+                "</div>"
             )
+            st.markdown(hero_html, unsafe_allow_html=True)
         else:
-            st.title("🔍 LARP Detector")
+            compact_html = (
+                '<div class="larp-title-row larp-reveal">'
+                f"{_RADAR_SVG}"
+                "<div>"
+                '<h1 style="margin: 0; border-bottom: none; padding-bottom: 0;">LARP Detector</h1>'
+                "</div>"
+                "</div>"
+            )
+            st.markdown(compact_html, unsafe_allow_html=True)
             st.caption(
                 "Check whether a public Python GitHub repo's README claims actually exist in its code."
             )

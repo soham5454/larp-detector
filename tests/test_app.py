@@ -95,7 +95,7 @@ def test_app_renders_score_counts_coverage_links_and_caches_per_repo(monkeypatch
     assert metric_values["Missing"] == "1"
 
     md_text = "\n".join(m.value for m in at.markdown)
-    assert '<div class="larp-score-hero">' in md_text
+    assert '<div class="larp-score-hero' in md_text
     assert ">50%<" in md_text
     assert "larp-badge-found" in md_text
     assert "larp-badge-missing" in md_text
@@ -137,7 +137,7 @@ def test_app_shows_error_and_no_score_on_gemini_failure(monkeypatch) -> None:
     assert len(at.error) == 1
     assert "429" in at.error[0].value
     assert len(at.metric) == 0
-    assert not any('<div class="larp-score-hero">' in m.value for m in at.markdown)
+    assert not any('<div class="larp-score-hero' in m.value for m in at.markdown)
 
 
 def test_app_shows_error_on_invalid_gemini_response_without_score(monkeypatch) -> None:
@@ -160,7 +160,7 @@ def test_app_shows_error_on_invalid_gemini_response_without_score(monkeypatch) -
     assert len(at.error) == 1
     assert "invalid JSON" in at.error[0].value
     assert len(at.metric) == 0
-    assert not any('<div class="larp-score-hero">' in m.value for m in at.markdown)
+    assert not any('<div class="larp-score-hero' in m.value for m in at.markdown)
 
 
 def test_app_handles_zero_claims_and_invalid_url(monkeypatch) -> None:
@@ -258,6 +258,12 @@ def test_home_sections_render_and_hide_when_real_results_shown(monkeypatch) -> N
     assert "Limits" in home_md
     assert "https://github.com/soham5454/larp-detector" in home_md
     assert "https://github.com/soham5454/larp-demo" in home_md
+    assert "larp-hero-grid" in home_md
+    assert "larp-hero-glow" in home_md
+    assert "larp-radar-svg" in home_md
+    assert "larp-flow-line" in home_md
+    assert "prefers-reduced-motion" in home_md
+    assert "<script" not in home_md.lower()
 
     # Submit a real analysis and verify home sections hide immediately
     at.text_input[0].set_value("https://github.com/acme/demo")
@@ -265,7 +271,10 @@ def test_home_sections_render_and_hide_when_real_results_shown(monkeypatch) -> N
     assert not at.exception
 
     results_md = "\n".join(m.value for m in at.markdown)
-    assert '<div class="larp-score-hero">' in results_md
+    assert '<div class="larp-score-hero' in results_md
+    assert "larp-ring-svg" in results_md
+    assert "larp-ring-progress" in results_md
+    assert "larp-radar-svg" in results_md
     assert "Does the code back up the README?" not in results_md
     assert "Example: larp-demo" not in results_md
     assert "### How it works" not in results_md
