@@ -221,3 +221,55 @@ def test_app_renders_amber_badge_for_partial_claim(monkeypatch) -> None:
     assert ">50%<" in md_text
 
 
+def test_home_sections_render_and_hide_when_real_results_shown(monkeypatch) -> None:
+    st.cache_data.clear()
+    _patch_backends(
+        monkeypatch,
+        lambda self, url: _fake_snapshot(),  # noqa: ARG005
+        lambda self, snap: [  # noqa: ARG005
+            ClaimJudgment(
+                claim="Verifies signatures",
+                status="Found",
+                file="src/auth.py",
+                line_number=1,
+                snippet="def verify_sig(token: str) -> bool:\n    return token.startswith('ok_')",
+                reasoning="Implemented in verify_sig.",
+            )
+        ],
+    )
+
+    at = AppTest.from_file(APP_PATH).run()
+    assert not at.exception
+    assert len(at.expander) == 1
+    assert at.expander[0].label == "Configuration & cache"
+    assert at.expander[0].proto.expanded is False
+
+    home_md = "\n".join(m.value for m in at.markdown)
+    assert "Does the code back up the README?" in home_md
+    assert "Fetch" in home_md
+    assert "Extract claims" in home_md
+    assert "Judge" in home_md
+    assert "Verify lines" in home_md
+    assert "Example: larp-demo" in home_md
+    assert "2 Found" in home_md
+    assert "1 Partial" in home_md
+    assert "2 Missing" in home_md
+    assert "50% LARP Score" in home_md
+    assert "Limits" in home_md
+    assert "https://github.com/soham5454/larp-detector" in home_md
+    assert "https://github.com/soham5454/larp-demo" in home_md
+
+    # Submit a real analysis and verify home sections hide immediately
+    at.text_input[0].set_value("https://github.com/acme/demo")
+    at.button[0].click().run()
+    assert not at.exception
+
+    results_md = "\n".join(m.value for m in at.markdown)
+    assert '<div class="larp-score-hero">' in results_md
+    assert "Does the code back up the README?" not in results_md
+    assert "Example: larp-demo" not in results_md
+    assert "### How it works" not in results_md
+    assert "### Limits" not in results_md
+
+
+

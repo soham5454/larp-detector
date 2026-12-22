@@ -210,6 +210,133 @@ def _inject_theme_css() -> None:
             border: 1px solid #EF4444;
             color: #FCA5A5;
         }
+
+        .larp-hero {
+            background: linear-gradient(135deg, rgba(15, 27, 51, 0.94), rgba(8, 16, 32, 0.98));
+            border: 1px solid rgba(0, 245, 212, 0.35);
+            box-shadow: 0 0 28px rgba(0, 245, 212, 0.07);
+            border-radius: 14px;
+            padding: 1.4rem 1.5rem;
+            margin-bottom: 1.1rem;
+        }
+
+        .larp-hero-eyebrow {
+            font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+            font-size: 0.78rem;
+            letter-spacing: 0.12em;
+            text-transform: uppercase;
+            color: #00F5D4;
+            margin-bottom: 0.35rem;
+        }
+
+        .larp-hero-tagline {
+            font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+            font-size: clamp(1.35rem, 3vw, 2rem);
+            font-weight: 700;
+            color: #F0F7FF;
+            line-height: 1.25;
+            margin: 0 0 0.5rem 0;
+        }
+
+        .larp-hero-desc {
+            font-size: 0.98rem;
+            color: #C7D7EE;
+            margin: 0;
+            line-height: 1.5;
+        }
+
+        .larp-grid-4 {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(175px, 1fr));
+            gap: 0.75rem;
+            margin: 0.5rem 0 1.2rem 0;
+        }
+
+        .larp-grid-3 {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+            gap: 0.85rem;
+            margin: 0.5rem 0 1.2rem 0;
+        }
+
+        .larp-card {
+            background-color: rgba(15, 27, 51, 0.88);
+            border: 1px solid #1F3B68;
+            border-radius: 10px;
+            padding: 0.95rem 1.05rem;
+        }
+
+        .larp-step-num {
+            font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+            font-size: 0.76rem;
+            color: #00F5D4;
+            letter-spacing: 0.08em;
+            text-transform: uppercase;
+            margin-bottom: 0.25rem;
+        }
+
+        .larp-card-title {
+            font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+            font-size: 1rem;
+            font-weight: 700;
+            color: #F0F7FF;
+            margin-bottom: 0.35rem;
+        }
+
+        .larp-card-body {
+            font-size: 0.9rem;
+            color: #C7D7EE;
+            line-height: 1.45;
+            margin: 0;
+        }
+
+        .larp-example-card {
+            background: linear-gradient(135deg, rgba(15, 27, 51, 0.94), rgba(10, 20, 40, 0.96));
+            border: 1px solid #244577;
+            border-radius: 12px;
+            padding: 1.1rem 1.25rem;
+            margin: 0.5rem 0 1.2rem 0;
+        }
+
+        .larp-example-top {
+            display: flex;
+            flex-wrap: wrap;
+            align-items: center;
+            justify-content: space-between;
+            gap: 0.75rem;
+            margin-bottom: 0.75rem;
+        }
+
+        .larp-example-score {
+            font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+            font-size: 2rem;
+            font-weight: 800;
+            color: #FCD34D;
+        }
+
+        .larp-pill-row {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 0.5rem;
+            margin-bottom: 0.6rem;
+        }
+
+        .larp-footer {
+            border-top: 1px solid #1B3258;
+            margin-top: 1.5rem;
+            padding-top: 0.9rem;
+            font-size: 0.88rem;
+            color: #B8C9E5;
+        }
+
+        .larp-footer a {
+            color: #00F5D4;
+            text-decoration: none;
+        }
+
+        .larp-footer a:hover {
+            text-decoration: underline;
+        }
         </style>
         """,
         unsafe_allow_html=True,
@@ -359,36 +486,145 @@ def _render_report(report: AnalysisReport) -> None:
             _render_claim_card(idx, claim, report)
 
 
+def _render_home_sections() -> None:
+    """Render landing-page explainer sections when no live analysis results are displayed."""
+    st.markdown("### How it works")
+    st.markdown(
+        """
+        <div class="larp-grid-4">
+            <div class="larp-card">
+                <div class="larp-step-num">Step 1 · →</div>
+                <div class="larp-card-title">Fetch</div>
+                <p class="larp-card-body">Reads the public Python repo's README and capped <code>.py</code> files via GitHub API, skipping <code>.venv</code>, tests, and vendored folders.</p>
+            </div>
+            <div class="larp-card">
+                <div class="larp-step-num">Step 2 · →</div>
+                <div class="larp-card-title">Extract claims</div>
+                <p class="larp-card-body">Gemini extracts up to 5 concrete implementation claims from the README (stopping early if none exist).</p>
+            </div>
+            <div class="larp-card">
+                <div class="larp-step-num">Step 3 · →</div>
+                <div class="larp-card-title">Judge</div>
+                <p class="larp-card-body">Gemini inspects line-numbered Python code and proposes <code>Found</code>, <code>Partial</code>, or <code>Missing</code> with file, line, and snippet.</p>
+            </div>
+            <div class="larp-card">
+                <div class="larp-step-num">Step 4</div>
+                <div class="larp-card-title">Verify lines</div>
+                <p class="larp-card-body">Plain Python verifies each snippet exists at that exact line and rejects comments, docstrings, imports, or bare <code>def</code>/<code>class</code> lines.</p>
+            </div>
+        </div>
+        """,
+        unsafe_allow_html=True,
+    )
+
+    st.markdown("### Verdict badges")
+    st.markdown(
+        """
+        <div class="larp-grid-3">
+            <div class="larp-card">
+                <div style="margin-bottom: 0.45rem;"><span class="larp-badge larp-badge-found">Found</span></div>
+                <p class="larp-card-body">Substantive Python code matching the claim is verified at the cited file and line number (weight <code>0</code> in LARP score).</p>
+            </div>
+            <div class="larp-card">
+                <div style="margin-bottom: 0.45rem;"><span class="larp-badge larp-badge-partial">Partial</span></div>
+                <p class="larp-card-body">Code implements only part of the feature, an unwired helper, or an unexecuted runtime-output claim (weight <code>0.5</code>).</p>
+            </div>
+            <div class="larp-card">
+                <div style="margin-bottom: 0.45rem;"><span class="larp-badge larp-badge-missing">Missing</span></div>
+                <p class="larp-card-body">No verified implementation exists in checked files, or cited evidence failed plain-code verification (weight <code>1.0</code>).</p>
+            </div>
+        </div>
+        """,
+        unsafe_allow_html=True,
+    )
+
+    st.markdown("### Example: larp-demo")
+    st.markdown(
+        """
+        <div class="larp-example-card">
+            <div class="larp-example-top">
+                <div>
+                    <div class="larp-step-num">Illustrative example · Test repository</div>
+                    <div class="larp-card-title" style="margin-bottom: 0;">Example: larp-demo</div>
+                </div>
+                <div class="larp-example-score">50% LARP Score</div>
+            </div>
+            <div class="larp-pill-row">
+                <span class="larp-badge larp-badge-found">2 Found</span>
+                <span class="larp-badge larp-badge-partial">1 Partial</span>
+                <span class="larp-badge larp-badge-missing">2 Missing</span>
+            </div>
+            <p class="larp-card-body">
+                <code>soham5454/larp-demo</code> is a test repo with deliberately false claims:
+                adding tasks and saving JSON are implemented (<strong>2 Found</strong>),
+                <code>delete_task</code> exists as an uncalled function (<strong>1 Partial</strong>),
+                and email reminders plus Google login are absent (<strong>2 Missing</strong>).
+                Use <strong>Load larp-demo URL</strong> above to run it live.
+            </p>
+        </div>
+        """,
+        unsafe_allow_html=True,
+    )
+
+    st.markdown("### Limits")
+    with st.container(border=True):
+        st.markdown(
+            "- **Code is read, not run:** Repositories are never cloned or executed; repo text is treated strictly as untrusted data.\n"
+            "- **Verdicts are AI judgment:** Plain Python verifies that the cited file, line, and non-trivial snippet really exist; whether that code satisfies the claim is the AI's judgment.\n"
+            "- **Python only & capped scope:** Public Python GitHub repos only, up to 5 README claims per run. Large repos may be only partly checked due to file and character caps.\n"
+            "- **Errors never produce a score:** API or rate-limit failures show an error instead of a LARP score."
+        )
+
+    st.markdown(
+        """
+        <div class="larp-footer">
+            Built during <strong>Larpathon</strong> with Antigravity and AI assistance ·
+            <a href="https://github.com/soham5454/larp-detector" target="_blank" rel="noopener noreferrer">larp-detector on GitHub</a> ·
+            <a href="https://github.com/soham5454/larp-demo" target="_blank" rel="noopener noreferrer">larp-demo test repo</a>
+        </div>
+        """,
+        unsafe_allow_html=True,
+    )
+
+
+def _render_header(header_slot: Any, *, show_hero: bool) -> None:
+    with header_slot.container():
+        if show_hero:
+            st.markdown(
+                """
+                <div class="larp-hero">
+                    <div class="larp-hero-eyebrow">🔍 LARP Detector · Public Python Repo Auditor</div>
+                    <div class="larp-hero-tagline">Does the code back up the README?</div>
+                    <p class="larp-hero-desc">
+                        Paste a public Python GitHub repository URL to extract up to 5 README claims,
+                        verify cited code lines in plain Python, and calculate a LARP score.
+                    </p>
+                </div>
+                """,
+                unsafe_allow_html=True,
+            )
+        else:
+            st.title("🔍 LARP Detector")
+            st.caption(
+                "Check whether a public Python GitHub repo's README claims actually exist in its code."
+            )
+
+
 def main() -> None:
     """Render the LARP Detector Streamlit application."""
     st.set_page_config(
         page_title="LARP Detector",
         page_icon="🔍",
         layout="wide",
+        initial_sidebar_state="collapsed",
     )
     _inject_theme_css()
-
-    st.title("🔍 LARP Detector")
-    st.caption(
-        "Check whether a public Python GitHub repo's README claims actually exist in its code."
-    )
 
     gemini_key = get_config_value("GEMINI_API_KEY")
     github_token = get_config_value("GITHUB_TOKEN")
     gemini_model = get_config_value("GEMINI_MODEL", DEFAULT_GEMINI_MODEL)
 
-    with st.sidebar:
-        st.header("Configuration")
-        st.write(f"**Gemini Model:** `{gemini_model}`")
-        st.write(f"**GEMINI_API_KEY:** {'Configured' if gemini_key else 'Missing'}")
-        st.write(
-            f"**GITHUB_TOKEN:** {'Configured (5,000 req/hr)' if github_token else 'Not set (60 req/hr public limit)'}"
-        )
-        st.divider()
-        if st.button("Clear cached results", use_container_width=True):
-            st.cache_data.clear()
-            st.session_state.pop("last_report", None)
-            st.toast("Cleared cached repository analyses.")
+    header_slot = st.empty()
 
     with st.form("analyze_form"):
         repo_url = st.text_input(
@@ -405,10 +641,22 @@ def main() -> None:
         help=f"Fill in {DEMO_REPO_URL}",
     )
 
+    with st.expander("Configuration & cache", expanded=False):
+        st.write(f"**Gemini Model:** `{gemini_model}`")
+        st.write(f"**GEMINI_API_KEY:** {'Configured' if gemini_key else 'Missing'}")
+        st.write(
+            f"**GITHUB_TOKEN:** {'Configured (5,000 req/hr)' if github_token else 'Not set (60 req/hr public limit)'}"
+        )
+        if st.button("Clear cached results"):
+            st.cache_data.clear()
+            st.session_state.pop("last_report", None)
+            st.toast("Cleared cached repository analyses.")
+
     if submitted:
         st.session_state.pop("last_report", None)
 
         if not gemini_key:
+            _render_header(header_slot, show_hero=False)
             st.error(
                 "GEMINI_API_KEY is missing. Add it to your local `.env` or Streamlit Secrets before analyzing."
             )
@@ -417,6 +665,7 @@ def main() -> None:
         try:
             owner, repo = parse_github_url(repo_url)
         except GitHubFetcherError as exc:
+            _render_header(header_slot, show_hero=False)
             st.error(str(exc))
             return
 
@@ -452,17 +701,23 @@ def main() -> None:
                     expanded=False,
                 )
             except (GitHubFetcherError, GeminiAnalysisError) as exc:
+                _render_header(header_slot, show_hero=False)
                 status_box.update(label="Analysis failed", state="error", expanded=True)
                 st.error(str(exc))
                 return
             except Exception as exc:  # noqa: BLE001
+                _render_header(header_slot, show_hero=False)
                 status_box.update(label="Unexpected error", state="error", expanded=True)
                 st.error(f"Unexpected error during analysis: {exc}")
                 return
 
     last_report_dict = st.session_state.get("last_report")
     if isinstance(last_report_dict, dict):
+        _render_header(header_slot, show_hero=False)
         _render_report(AnalysisReport.model_validate(last_report_dict))
+    else:
+        _render_header(header_slot, show_hero=True)
+        _render_home_sections()
 
 
 if __name__ == "__main__":
