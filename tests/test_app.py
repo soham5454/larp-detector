@@ -281,4 +281,88 @@ def test_home_sections_render_and_hide_when_real_results_shown(monkeypatch) -> N
     assert "### Limits" not in results_md
 
 
+def test_final_ui_pipeline_bar_tabs_and_markdown_download(monkeypatch) -> None:
+    import app as app_module
+
+    st.cache_data.clear()
+    _patch_backends(
+        monkeypatch,
+        lambda self, url: _fake_snapshot(),  # noqa: ARG005
+        lambda self, snap: [  # noqa: ARG005
+            ClaimJudgment(
+                claim="Verifies signatures",
+                status="Found",
+                file="src/auth.py",
+                line_number=1,
+                snippet="def verify_sig(token: str) -> bool:\n    return token.startswith('ok_')",
+                reasoning="Implemented in verify_sig.",
+            ),
+            ClaimJudgment(
+                claim="Partial rate limiter",
+                status="Partial",
+                file="src/auth.py",
+                line_number=1,
+                snippet="def verify_sig(token: str) -> bool:\n    return token.startswith('ok_')",
+                reasoning="Only stubbed check.",
+            ),
+            ClaimJudgment(
+                claim="Exports Prometheus metrics",
+                status="Missing",
+                reasoning="Not present.",
+            ),
+        ],
+    )
+
+    at = AppTest.from_file(APP_PATH).run()
+    at.text_input[0].set_value("https://github.com/acme/demo")
+    at.button[0].click().run()
+    assert not at.exception
+
+    results_md = "\n".join(m.value for m in at.markdown)
+    assert "larp-pipe-grid" in results_md
+    assert "larpCountReveal" in results_md
+    assert "larpBarGrow" in results_md
+    assert "larp-dist-bar" in results_md
+    assert "larp-dist-seg-found" in results_md
+    assert "larp-dist-seg-partial" in results_md
+    assert "larp-dist-seg-missing" in results_md
+    assert "<script" not in results_md.lower()
+
+    assert len(at.tabs) == 4
+    assert [t.label for t in at.tabs] == [
+        "All (3)",
+        "Found (1)",
+        "Partial (1)",
+        "Missing (1)",
+    ]
+
+    download_buttons = at.get("download_button")
+    assert len(download_buttons) == 1
+    assert download_buttons[0].label == "Download report"
+
+    # Also test _format_markdown_report directly
+    from src.verifier import verify_and_score_claims
+
+    report = verify_and_score_claims(
+        _fake_snapshot(),
+        [
+            ClaimJudgment(
+                claim="Verifies signatures",
+                status="Found",
+                file="src/auth.py",
+                line_number=1,
+                snippet="def verify_sig(token: str) -> bool:\n    return token.startswith('ok_')",
+                reasoning="Implemented in verify_sig.",
+            )
+        ],
+        model_name="gemini-helium",
+    )
+    md_report = app_module._format_markdown_report(report)
+    assert "# LARP Detector Report: acme/demo" in md_report
+    assert "**LARP Score:** **0%**" in md_report
+    assert "https://github.com/acme/demo/blob/main/src/auth.py#L1" in md_report
+    assert "line verified to exist; the verdict is the AI's judgment" in md_report
+
+
+
 

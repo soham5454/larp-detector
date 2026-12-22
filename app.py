@@ -133,6 +133,27 @@ def _inject_theme_css() -> None:
             to { stroke-dashoffset: var(--target-offset, 301.6); }
         }
 
+        @keyframes larpCountReveal {
+            0% { opacity: 0; transform: translateY(10px) scale(0.92); filter: blur(2px); }
+            100% { opacity: 1; transform: translateY(0) scale(1); filter: blur(0); }
+        }
+
+        @keyframes larpBarGrow {
+            from { transform: scaleX(0); }
+            to { transform: scaleX(1); }
+        }
+
+        @keyframes larpPipePulse {
+            0%, 100% {
+                box-shadow: 0 0 0 0 rgba(0, 245, 212, 0.35);
+                border-color: rgba(0, 245, 212, 0.65);
+            }
+            50% {
+                box-shadow: 0 0 18px 2px rgba(0, 245, 212, 0.25);
+                border-color: #00F5D4;
+            }
+        }
+
         .stApp {
             background:
                 radial-gradient(circle at 85% 8%, rgba(0, 245, 212, 0.09), transparent 36%),
@@ -170,6 +191,7 @@ def _inject_theme_css() -> None:
             color: #06101F !important;
             border: 1px solid #00F5D4 !important;
             font-weight: 700 !important;
+            transition: transform 0.24s ease, box-shadow 0.24s ease, border-color 0.24s ease, background-color 0.24s ease !important;
         }
 
         button[kind="primary"]:hover,
@@ -179,6 +201,21 @@ def _inject_theme_css() -> None:
             background-color: #3BFBE1 !important;
             border-color: #3BFBE1 !important;
             color: #040B16 !important;
+            box-shadow: 0 0 20px rgba(0, 245, 212, 0.45) !important;
+        }
+
+        button[kind="secondary"],
+        [data-testid="stBaseButton-secondary"],
+        [data-testid="stDownloadButton"] button {
+            border: 1px solid #244577 !important;
+            transition: transform 0.24s ease, box-shadow 0.24s ease, border-color 0.24s ease, background-color 0.24s ease !important;
+        }
+
+        button[kind="secondary"]:hover,
+        [data-testid="stBaseButton-secondary"]:hover,
+        [data-testid="stDownloadButton"] button:hover {
+            border-color: rgba(0, 245, 212, 0.65) !important;
+            box-shadow: 0 0 15px rgba(0, 245, 212, 0.2) !important;
         }
 
         [data-testid="stVerticalBlockBorderWrapper"] {
@@ -186,6 +223,7 @@ def _inject_theme_css() -> None:
             border-color: #1F3B68 !important;
             border-radius: 10px;
             animation: larpFadeSlideUp 0.48s cubic-bezier(0.22, 1, 0.36, 1) both;
+            transition: border-color 0.26s ease, box-shadow 0.26s ease;
         }
 
         [data-testid="stMetric"] {
@@ -193,6 +231,7 @@ def _inject_theme_css() -> None:
             border: 1px solid #1F3B68;
             border-radius: 10px;
             padding: 0.75rem 0.9rem;
+            transition: border-color 0.26s ease, box-shadow 0.26s ease;
         }
 
         [data-testid="stMetricLabel"] {
@@ -202,6 +241,7 @@ def _inject_theme_css() -> None:
         [data-testid="stMetricValue"] {
             font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace !important;
             color: #F0F7FF !important;
+            animation: larpCountReveal 0.65s cubic-bezier(0.22, 1, 0.36, 1) both;
         }
 
         .larp-title-row {
@@ -296,12 +336,89 @@ def _inject_theme_css() -> None:
             font-size: 1.85rem;
             font-weight: 800;
             line-height: 1;
+            animation: larpCountReveal 0.7s cubic-bezier(0.22, 1, 0.36, 1) 0.12s both;
         }
 
         .larp-score-sub {
             font-size: 0.9rem;
             color: #C7D7EE;
             line-height: 1.4;
+        }
+
+        .larp-dist-wrap {
+            background-color: rgba(15, 27, 51, 0.78);
+            border: 1px solid #1F3B68;
+            border-radius: 10px;
+            padding: 0.7rem 0.95rem;
+            margin: 0.25rem 0 0.75rem 0;
+            transition: border-color 0.26s ease, box-shadow 0.26s ease;
+        }
+
+        .larp-dist-bar {
+            width: 100%;
+            height: 12px;
+            background-color: #081020;
+            border-radius: 999px;
+            overflow: hidden;
+            border: 1px solid #1B3258;
+            margin-bottom: 0.5rem;
+        }
+
+        .larp-dist-bar-inner {
+            display: flex;
+            width: 100%;
+            height: 100%;
+            transform-origin: left center;
+            animation: larpBarGrow 0.75s cubic-bezier(0.22, 1, 0.36, 1) 0.1s both;
+        }
+
+        .larp-dist-seg-found { background-color: #10B981; height: 100%; }
+        .larp-dist-seg-partial { background-color: #F59E0B; height: 100%; }
+        .larp-dist-seg-missing { background-color: #EF4444; height: 100%; }
+
+        .larp-dist-legend {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 0.9rem;
+            font-size: 0.82rem;
+            color: #C7D7EE;
+            font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+        }
+
+        .larp-pipe-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(145px, 1fr));
+            gap: 0.65rem;
+            margin: 0.6rem 0 0.9rem 0;
+        }
+
+        .larp-pipe-step {
+            background-color: rgba(15, 27, 51, 0.82);
+            border: 1px solid #1F3B68;
+            border-radius: 10px;
+            padding: 0.65rem 0.8rem;
+            font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+            font-size: 0.84rem;
+            color: #9EB4D5;
+            transition: border-color 0.25s ease, box-shadow 0.25s ease, color 0.25s ease;
+        }
+
+        .larp-pipe-step.is-active {
+            color: #F0F7FF;
+            background-color: rgba(0, 245, 212, 0.08);
+            animation: larpPipePulse 1.6s ease-in-out infinite;
+        }
+
+        .larp-pipe-step.is-done {
+            color: #6EE7B7;
+            border-color: rgba(16, 185, 129, 0.55);
+            background-color: rgba(16, 185, 129, 0.09);
+        }
+
+        .larp-pipe-step.is-error {
+            color: #FCA5A5;
+            border-color: rgba(239, 68, 68, 0.65);
+            background-color: rgba(239, 68, 68, 0.12);
         }
 
         .larp-badge {
@@ -479,6 +596,14 @@ def _inject_theme_css() -> None:
                 border-color: rgba(0, 245, 212, 0.6);
                 box-shadow: 0 14px 28px rgba(0, 0, 0, 0.42), 0 0 18px rgba(0, 245, 212, 0.14);
             }
+            .larp-score-hero:hover,
+            .larp-example-card:hover,
+            .larp-dist-wrap:hover,
+            [data-testid="stMetric"]:hover,
+            [data-testid="stVerticalBlockBorderWrapper"]:hover {
+                border-color: rgba(0, 245, 212, 0.48) !important;
+                box-shadow: 0 0 20px rgba(0, 245, 212, 0.14);
+            }
         }
 
         .larp-step-num {
@@ -511,6 +636,7 @@ def _inject_theme_css() -> None:
             border-radius: 12px;
             padding: 1.1rem 1.25rem;
             margin: 0.5rem 0 1.2rem 0;
+            transition: border-color 0.26s ease, box-shadow 0.26s ease;
         }
 
         .larp-example-top {
@@ -591,12 +717,26 @@ def _inject_theme_css() -> None:
             .larp-radar-blip,
             .larp-flow-line,
             .larp-reveal,
+            .larp-score-value,
+            .larp-dist-bar-inner,
+            .larp-pipe-step.is-active,
             .larp-grid-4 > .larp-card,
             .larp-grid-3 > .larp-card,
+            [data-testid="stMetricValue"],
             [data-testid="stVerticalBlockBorderWrapper"] {
                 animation: none !important;
                 opacity: 1 !important;
                 transform: none !important;
+                filter: none !important;
+                transition: none !important;
+            }
+            button[kind="primary"],
+            button[kind="primaryFormSubmit"],
+            button[kind="secondary"],
+            [data-testid="stBaseButton-primary"],
+            [data-testid="stBaseButton-primaryFormSubmit"],
+            [data-testid="stBaseButton-secondary"],
+            [data-testid="stDownloadButton"] button {
                 transition: none !important;
             }
             .larp-ring-progress {
@@ -674,6 +814,57 @@ def _render_claim_card(idx: int, claim: VerifiedClaim, report: AnalysisReport) -
             st.caption(claim.verification_note)
 
 
+def _format_markdown_report(report: AnalysisReport) -> str:
+    """Build a standalone Markdown report summarizing LARP Detector findings."""
+    score_text = f"{report.larp_score * 100:.0f}%" if report.larp_score is not None else "N/A"
+    cov = report.coverage
+    missing_label = "Not found in checked files" if cov.coverage_incomplete else "Missing"
+
+    lines = [
+        f"# LARP Detector Report: {report.owner}/{report.repo}",
+        "",
+        f"- **Repository:** {report.repo_url}",
+        f"- **Branch:** `{report.default_branch}`",
+        f"- **README:** `{report.readme_path}`",
+        f"- **Model:** `{report.model_name}`",
+        f"- **LARP Score:** **{score_text}** *(higher means more unproven claims)*",
+        f"- **Counts:** {report.total_claims} total · {report.found_count} Found · "
+        f"{report.partial_count} Partial · {report.missing_count} {missing_label}",
+        (
+            f"- **Coverage:** Checked {cov.files_checked} of {cov.files_discovered} usable Python files "
+            f"({cov.total_chars_sent:,} chars); skipped {cov.files_skipped_total} "
+            f"({cov.files_skipped_ignored} `.venv`/tests/vendored, {cov.files_skipped_large} large, "
+            f"{cov.files_capped} capped); truncated {cov.files_truncated} file(s)."
+        ),
+        "",
+    ]
+
+    if not report.claims:
+        lines.append("No verifiable implementation claims were found in this repository's README.")
+        return "\n".join(lines) + "\n"
+
+    lines.append("## Claim Breakdown")
+    lines.append("")
+    for idx, claim in enumerate(report.claims, start=1):
+        lines.append(f"### Claim {idx}: {claim.claim}")
+        lines.append(f"- **Status:** {claim.display_status}")
+        if claim.reasoning:
+            lines.append(f"- **Reasoning:** {claim.reasoning}")
+        if claim.verification_note:
+            lines.append(f"- **Verification:** {claim.verification_note}")
+        line_url = _github_line_url(report, claim)
+        if line_url and claim.snippet:
+            lines.append(f"- **Source:** [`{claim.file}:{claim.line_number}`]({line_url})")
+            lines.append("")
+            lines.append("```python")
+            lines.append(claim.snippet)
+            lines.append("```")
+            lines.append("*line verified to exist; the verdict is the AI's judgment*")
+        lines.append("")
+
+    return "\n".join(lines)
+
+
 def _render_report(report: AnalysisReport) -> None:
     st.subheader(f"{report.owner}/{report.repo}")
     st.caption(
@@ -742,6 +933,29 @@ def _render_report(report: AnalysisReport) -> None:
         with col_missing:
             st.metric(missing_metric_label, report.missing_count)
 
+        if report.total_claims > 0:
+            found_pct = (report.found_count / report.total_claims) * 100.0
+            partial_pct = (report.partial_count / report.total_claims) * 100.0
+            missing_pct = (report.missing_count / report.total_claims) * 100.0
+            dist_html = (
+                '<div class="larp-dist-wrap larp-reveal larp-delay-1">'
+                '<div class="larp-dist-bar" role="img" '
+                f'aria-label="Found {report.found_count}, Partial {report.partial_count}, Missing {report.missing_count}">'
+                '<div class="larp-dist-bar-inner">'
+                f'<div class="larp-dist-seg-found" style="width: {found_pct:.2f}%;"></div>'
+                f'<div class="larp-dist-seg-partial" style="width: {partial_pct:.2f}%;"></div>'
+                f'<div class="larp-dist-seg-missing" style="width: {missing_pct:.2f}%;"></div>'
+                "</div>"
+                "</div>"
+                '<div class="larp-dist-legend">'
+                f'<span style="color:#6EE7B7;">Found: {report.found_count}</span>'
+                f'<span style="color:#FCD34D;">Partial: {report.partial_count}</span>'
+                f'<span style="color:#FCA5A5;">{html.escape(missing_metric_label)}: {report.missing_count}</span>'
+                "</div>"
+                "</div>"
+            )
+            st.markdown(dist_html, unsafe_allow_html=True)
+
         if report.larp_score is not None:
             st.caption(
                 f"Higher means more unproven claims. LARP Score = (Missing × 1.0 + Partial × 0.5) / Total Claims = "
@@ -773,10 +987,49 @@ def _render_report(report: AnalysisReport) -> None:
     else:
         st.info(coverage_summary)
 
+    st.download_button(
+        label="Download report",
+        data=_format_markdown_report(report),
+        file_name=f"larp-report-{report.owner}-{report.repo}.md",
+        mime="text/markdown",
+    )
+
     if report.claims:
         st.markdown("### Claim Breakdown")
-        for idx, claim in enumerate(report.claims, start=1):
-            _render_claim_card(idx, claim, report)
+        indexed_claims = list(enumerate(report.claims, start=1))
+        tab_all, tab_found, tab_partial, tab_missing = st.tabs(
+            [
+                f"All ({len(report.claims)})",
+                f"Found ({report.found_count})",
+                f"Partial ({report.partial_count})",
+                f"Missing ({report.missing_count})",
+            ]
+        )
+        tab_groups = [
+            (tab_all, indexed_claims, "No claims extracted."),
+            (
+                tab_found,
+                [(i, c) for i, c in indexed_claims if c.status == "Found"],
+                "No Found claims in this analysis.",
+            ),
+            (
+                tab_partial,
+                [(i, c) for i, c in indexed_claims if c.status == "Partial"],
+                "No Partial claims in this analysis.",
+            ),
+            (
+                tab_missing,
+                [(i, c) for i, c in indexed_claims if c.status == "Missing"],
+                "No Missing claims in this analysis.",
+            ),
+        ]
+        for tab, items, empty_msg in tab_groups:
+            with tab:
+                if not items:
+                    st.info(empty_msg)
+                else:
+                    for orig_idx, claim in items:
+                        _render_claim_card(orig_idx, claim, report)
 
 
 def _render_home_sections() -> None:
@@ -913,6 +1166,45 @@ def _render_header(header_slot: Any, *, show_hero: bool) -> None:
             )
 
 
+def _render_pipeline_status(
+    pipeline_slot: Any,
+    *,
+    active_steps: set[int] | None = None,
+    done_steps: set[int] | None = None,
+    error_steps: set[int] | None = None,
+) -> None:
+    """Render the live 4-step pipeline bar reflecting actual execution stage."""
+    active = active_steps or set()
+    done = done_steps or set()
+    errors = error_steps or set()
+    steps = [
+        (1, "Fetch"),
+        (2, "Extract claims"),
+        (3, "Judge"),
+        (4, "Verify lines"),
+    ]
+    cards: list[str] = []
+    for num, label in steps:
+        if num in errors:
+            cls, tag = "is-error", "Failed"
+        elif num in done:
+            cls, tag = "is-done", "Done"
+        elif num in active:
+            cls, tag = "is-active", "Running"
+        else:
+            cls, tag = "", "Queued"
+        cards.append(
+            f'<div class="larp-pipe-step {cls}">'
+            f'<div style="font-size:0.72rem;opacity:0.85;">Step {num} · {tag}</div>'
+            f'<div style="font-weight:700;">{html.escape(label)}</div>'
+            "</div>"
+        )
+    pipeline_slot.markdown(
+        f'<div class="larp-pipe-grid">{"".join(cards)}</div>',
+        unsafe_allow_html=True,
+    )
+
+
 def main() -> None:
     """Render the LARP Detector Streamlit application."""
     st.set_page_config(
@@ -973,13 +1265,20 @@ def main() -> None:
             return
 
         canonical_url = f"https://github.com/{owner}/{repo}"
+        pipeline_slot = st.empty()
+        done_steps: set[int] = set()
+        current_step = 1
 
         with st.status(f"Analyzing {owner}/{repo}...", expanded=True) as status_box:
             try:
+                _render_pipeline_status(pipeline_slot, active_steps={1}, done_steps=done_steps)
                 status_box.write("1/3 Fetching README and Python source files via GitHub API...")
                 snap_dict = cached_fetch_snapshot(canonical_url, github_token)
                 snapshot = RepoSnapshot.model_validate(snap_dict)
+                done_steps.add(1)
 
+                current_step = 2
+                _render_pipeline_status(pipeline_slot, active_steps={2, 3}, done_steps=done_steps)
                 status_box.write(
                     f"2/3 Extracting README claims and inspecting {len(snapshot.files)} Python file(s) with Gemini (`{gemini_model}`)..."
                 )
@@ -990,13 +1289,19 @@ def main() -> None:
                     gemini_key,
                 )
                 judgments = [ClaimJudgment.model_validate(item) for item in judgment_dicts]
+                done_steps.update({2, 3})
 
+                current_step = 4
+                _render_pipeline_status(pipeline_slot, active_steps={4}, done_steps=done_steps)
                 status_box.write("3/3 Verifying cited snippets in plain Python and computing LARP score...")
                 report = verify_and_score_claims(
                     snapshot=snapshot,
                     judgments=judgments,
                     model_name=gemini_model,
                 )
+                done_steps.add(4)
+                _render_pipeline_status(pipeline_slot, done_steps=done_steps)
+
                 st.session_state["last_report"] = report.model_dump()
                 status_box.update(
                     label=f"Analysis complete for {owner}/{repo}",
@@ -1005,11 +1310,21 @@ def main() -> None:
                 )
             except (GitHubFetcherError, GeminiAnalysisError) as exc:
                 _render_header(header_slot, show_hero=False)
+                _render_pipeline_status(
+                    pipeline_slot,
+                    done_steps=done_steps,
+                    error_steps={current_step},
+                )
                 status_box.update(label="Analysis failed", state="error", expanded=True)
                 st.error(str(exc))
                 return
             except Exception as exc:  # noqa: BLE001
                 _render_header(header_slot, show_hero=False)
+                _render_pipeline_status(
+                    pipeline_slot,
+                    done_steps=done_steps,
+                    error_steps={current_step},
+                )
                 status_box.update(label="Unexpected error", state="error", expanded=True)
                 st.error(f"Unexpected error during analysis: {exc}")
                 return
